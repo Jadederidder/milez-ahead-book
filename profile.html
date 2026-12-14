@@ -692,5 +692,16 @@ async function save(){
 function show(html){document.getElementById('main').innerHTML=html;}
 load();
 </script>
+<script>
+// PWA service worker — additive and fully guarded: any failure is swallowed, so
+// registering it can never break this page. See sw.js for the brick-safe design.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.warn('[pwa] service worker registration failed', e && e.message);
+    });
+  });
+}
+</script>
 </body>
 </html>

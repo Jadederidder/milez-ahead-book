@@ -13,3 +13,8 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'
+
+# The service worker must be revalidated on every load so a new deploy (or a
+# kill build) always propagates to returning visitors — never pin an old sw.js.
+/sw.js
+  Cache-Control: no-cache
