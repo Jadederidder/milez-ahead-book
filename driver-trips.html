@@ -55,12 +55,12 @@
 <body>
 <div class="wrap">
   <div class="brand">
-    <div class="logo"><span class="a">M</span><span class="b">A</span></div>
-    <div><div class="t">Milez Ahead</div><div class="s">My trips</div></div>
+    <div class="logo" id="brandLogo"><span class="a">M</span><span class="b">A</span></div>
+    <div><div class="t" id="brandName">Milez Ahead</div><div class="s" id="brandSub">My trips</div></div>
     <button class="refresh" id="refreshBtn" onclick="tick(true)" style="display:none">↻ Refresh</button>
   </div>
   <div id="app"><div class="card"><div class="headline">Loading your trips…</div></div></div>
-  <div class="foot">Powered by Milez Ahead · Executive &amp; medical transport<br>We will never ask for a password, an OTP or card details on this page.</div>
+  <div class="foot">Powered by Milez Ahead<br>We will never ask for a password, an OTP or card details on this page.</div>
 </div>
 <script>
 const EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/driver-trips';
@@ -74,6 +74,29 @@ if(TOKEN && /(^|[?&])token=/.test(location.search)){
   try{history.replaceState(null,'',location.pathname+'#token='+encodeURIComponent(TOKEN));}catch(_){}
 }
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// House (Milez) default brand — shown while loading and on a dead/expired link (no
+// driver → no tenant). DRIVE is one app themed per operator; the edge function returns
+// the driver's operator brand (N&A, Ikhozi, …) and we re-skin the page to match.
+const HOUSE_BRAND={name:'Milez Ahead',appTitle:'My trips',logo:null,navy:'#282848',teal:'#007880',accent:'#C0B070'};
+function applyBrand(b){
+  b=b||HOUSE_BRAND;
+  const r=document.documentElement.style;
+  r.setProperty('--navy',b.navy||HOUSE_BRAND.navy);
+  r.setProperty('--teal',b.teal||HOUSE_BRAND.teal);
+  r.setProperty('--gold',b.accent||HOUSE_BRAND.accent);
+  const nm=document.getElementById('brandName'); if(nm) nm.textContent=b.name||HOUSE_BRAND.name;
+  const sub=document.getElementById('brandSub'); if(sub) sub.textContent=b.appTitle||HOUSE_BRAND.appTitle;
+  try{document.title=(b.name||HOUSE_BRAND.name)+' — '+(b.appTitle||HOUSE_BRAND.appTitle);}catch(_){}
+  const logo=document.getElementById('brandLogo');
+  if(logo){
+    if(b.logo){ logo.innerHTML='<img src="'+esc(b.logo)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:11px" onerror="this.remove()">'; }
+    else {
+      const parts=(b.name||'').trim().split(/\s+/);
+      const a=((parts[0]||'')[0]||'M').toUpperCase(), bb=((parts[1]||'')[0]||'A').toUpperCase();
+      logo.innerHTML='<span class="a">'+esc(a)+'</span><span class="b">'+esc(bb)+'</span>';
+    }
+  }
+}
 const WA='https://wa.me/27799722798?text='+encodeURIComponent('Hi, please send me a fresh Milez Ahead driver link for my trips');
 const PILL={
   captured:['Booked','#eef2f7','#3a3a52'],
@@ -136,7 +159,8 @@ function tripCard(t){
 function render(d){
   const app=document.getElementById('app');
   document.getElementById('refreshBtn').style.display=d?'inline-block':'none';
-  if(!d){ deadLink('This driver link has expired'); return; }
+  if(!d){ applyBrand(HOUSE_BRAND); deadLink('This driver link has expired'); return; }
+  applyBrand(d.brand);
   const name=(d.driver&&d.driver.name)?esc(d.driver.name):'';
   const trips=d.trips||[];
   let head='<div class="card'+(d.driver&&d.driver.suspended?' suspend':'')+'">'
