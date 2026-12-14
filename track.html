@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Milez Ahead — Live trip</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d2a4d">
+<link rel="apple-touch-icon" href="milez-icon-192.png">
 <style>
   :root{--navy:#282848;--teal:#007880;--gold:#C0B070;--bg:#FBFAF7;--muted:#8a8aa0}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -404,6 +407,17 @@ async function sosConfirm(){
   document.getElementById('sosActs').innerHTML='<button class="no" onclick="closeSos()">Close</button>';
 }
 loadMaps();tick();_timer=setInterval(tick,12000);
+</script>
+<script>
+// PWA service worker — additive and fully guarded: any failure is swallowed, so
+// registering it can never break this page. See sw.js for the brick-safe design.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.warn('[pwa] service worker registration failed', e && e.message);
+    });
+  });
+}
 </script>
 </body>
 </html>

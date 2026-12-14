@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Milez Ahead — Offline</title>
+<meta name="theme-color" content="#1d2a4d">
+<link rel="apple-touch-icon" href="milez-icon-192.png">
+<style>
+  :root{--navy:#1d2a4d;--teal:#007880;--gold:#C0B070;--bg:#FBFAF7;--muted:#8a8aa0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--navy);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{max-width:420px;text-align:center}
+  .logo{width:56px;height:56px;border-radius:16px;background:var(--navy);display:flex;align-items:center;
+    justify-content:center;font-weight:800;font-size:22px;margin:0 auto 20px}
+  .logo .a{color:var(--gold)}.logo .b{color:var(--teal)}
+  h1{font-size:21px;margin:0 0 8px}
+  p{color:var(--muted);line-height:1.6;margin:0 0 22px;font-size:15px}
+  button{appearance:none;border:0;border-radius:12px;padding:13px 26px;font-size:15px;font-weight:700;
+    color:#fff;background:linear-gradient(140deg,var(--navy),var(--teal));cursor:pointer}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--muted);margin-right:7px;vertical-align:middle}
+  .status{font-size:13px;color:var(--muted);margin-top:16px}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo"><span class="a">M</span><span class="b">A</span></div>
+    <h1>You're offline</h1>
+    <p>We can't reach the network right now. Your Milez Ahead app will reconnect automatically the moment you're back online.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+    <div class="status"><span class="dot"></span><span id="s">Waiting for a connection…</span></div>
+  </div>
+<script>
+  // Auto-recover: reload as soon as connectivity returns.
+  function back(){ document.getElementById('s').textContent = 'Back online — reconnecting…'; location.reload(); }
+  window.addEventListener('online', back);
+  // Also poll gently in case the 'online' event is missed.
+  setInterval(function(){ if (navigator.onLine) back(); }, 4000);
+</script>
+</body>
+</html>
