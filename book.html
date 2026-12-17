@@ -38,6 +38,23 @@
   .seg button{flex:1;padding:11px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font-weight:700;font-size:14px;color:var(--muted);cursor:pointer}
   .seg button.sel{border-color:var(--teal);background:#eafaf7;color:var(--navy)}
   .preview{background:#f6fbfa;border:1px solid #cdeae7;border-radius:12px;padding:11px 14px;font-size:13.5px;color:var(--navy);font-weight:600;margin-bottom:14px;display:none}
+  .timeRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .timeRow select{width:100%}
+  .prefToggle{width:100%;background:#f6fbfa;border:1px dashed #b9d9d5;color:var(--teal);font-weight:700;font-size:14px;padding:12px;border-radius:12px;text-align:left;cursor:pointer;margin-bottom:2px;display:flex;align-items:center;gap:8px}
+  .prefToggle.open{background:#eef6f5}
+  .prefToggleSub{font-weight:500;color:#9aa1ab;font-size:12.5px;text-transform:none}
+  .rvOverlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-end;justify-content:center;z-index:9999}
+  .rvOverlay.show{display:flex}
+  .rvCard{background:#fff;border-radius:18px 18px 0 0;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:20px 20px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 40px rgba(0,0,0,.25)}
+  .rvH{font-size:19px;font-weight:800;color:var(--navy);margin:0 0 3px}
+  .rvSub{font-size:13px;color:var(--muted);margin:0 0 14px}
+  .rvRow{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #eef0f3;font-size:14.5px}
+  .rvRow:last-of-type{border-bottom:none}
+  .rvRow .k{color:var(--muted);font-weight:600;white-space:nowrap}
+  .rvRow .v{color:var(--navy);font-weight:700;text-align:right}
+  .rvBtns{display:flex;gap:10px;margin-top:18px}
+  .rvEdit{flex:0 0 auto;background:#fff;border:1.5px solid #cbd5e1;color:var(--navy);font-weight:700;border-radius:12px;padding:14px 20px;font-size:15px;cursor:pointer}
+  .rvSend{flex:1;background:var(--teal);border:none;color:#fff;font-weight:800;border-radius:12px;padding:14px;font-size:15.5px;cursor:pointer}
   .escort{display:flex;gap:11px;align-items:flex-start;padding:14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;background:#fff}
   .escort input{margin-top:3px;width:20px;height:20px;flex-shrink:0}
   .escort .et{font-weight:700;font-size:14.5px;color:var(--navy)}
@@ -175,11 +192,11 @@ function render(){
     ${recent}
     <div class="card">
       <div class="field ${isAir?'':'hide'}" id="dirWrap"><label class="lab">Direction<span class="rq">*</span></label><div class="seg"><button type="button" id="dirArr" class="${f.direction==='departure'?'':'sel'}" onclick="setDir('arrival')">Arrival</button><button type="button" id="dirDep" class="${f.direction==='departure'?'sel':''}" onclick="setDir('departure')">Departure</button></div></div>
-      <div class="row2"><div class="field"><label class="lab">Date<span class="rq">*</span></label><input type="date" id="date"></div>
-      <div class="field"><label class="lab">Pick-up time<span class="rq">*</span></label><div class="row2">
+      <div class="field"><label class="lab">Date<span class="rq">*</span></label><input type="date" id="date"></div>
+      <div class="field"><label class="lab">Pick-up time<span class="rq">*</span></label><div class="timeRow">
         <select id="thour"><option value="">Hr</option>${Array.from({length:24},(_,i)=>String(i).padStart(2,'0')).map(h=>`<option>${h}</option>`).join('')}</select>
         <select id="tmin"><option value="">Min</option>${['00','15','30','45'].map(m=>`<option>${m}</option>`).join('')}</select>
-      </div></div></div>
+      </div></div>
       <div id="clashWarn" style="display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.45;color:#9a3412"></div>
       <div id="leadWarn" style="display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:13px;line-height:1.45;color:#9a3412"></div>
       <div class="hint" id="timeHint" style="display:none;margin-bottom:10px;border-radius:10px;padding:8px 10px;line-height:1.4;font-size:12.5px"></div>
@@ -197,7 +214,7 @@ function render(){
         <div class="hint" id="flightHint" style="display:none;margin-top:6px;border-radius:10px;padding:8px 10px;line-height:1.4"></div></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card ${isHome?'hide':''}">
       <div class="row2"><div class="field"><label class="lab">Passengers</label><select id="pax">${Array.from({length:14},(_,i)=>i+1).map(n=>`<option${n===1?' selected':''}>${n}</option>`).join('')}</select></div>
       <div class="field"><label class="lab">Bags<span class="rq">*</span></label><select id="bags"><option value="" selected>How many?</option><option value="0">No bags</option>${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}">${n}</option>`).join('')}</select></div></div>
       <div class="field"><label class="lab">Luggage size</label><div class="seg"><button type="button" data-sz="small" class="szb sel" onclick="setSz('small')">Small</button><button type="button" data-sz="medium" class="szb" onclick="setSz('medium')">Medium</button><button type="button" data-sz="large" class="szb" onclick="setSz('large')">Large</button></div></div>
@@ -212,17 +229,20 @@ function render(){
       <div class="row2"><div class="field"><input type="text" id="vcolour" placeholder="Colour *" required></div><div class="field"><input type="text" id="vreg" placeholder="Registration (optional)"></div></div>
     </div>
     <div class="card">
-      ${isHome?'':`<div class="field"><label class="lab">Preferred driver</label>
-        <div class="acwrap">
-          <input type="text" id="driverSearch" placeholder="Any available driver — type a name" autocomplete="off">
-          <input type="hidden" id="driver" value="${CTX.preferred_driver_id||''}">
-          <div class="acbox" id="driverBox"></div>
+      ${isHome?'':`<button type="button" class="prefToggle ${CTX.preferred_driver_id?'open':''}" id="prefToggle" onclick="togglePrefs()"><span id="prefToggleLab">${CTX.preferred_driver_id?'− Hide preferences':'＋ Add a preference'}</span><span class="prefToggleSub">driver · vehicle (optional)</span></button>
+      <div id="prefWrap" class="${CTX.preferred_driver_id?'':'hide'}">
+        <div class="field"><label class="lab">Preferred driver</label>
+          <div class="acwrap">
+            <input type="text" id="driverSearch" placeholder="Any available driver — type a name" autocomplete="off">
+            <input type="hidden" id="driver" value="${CTX.preferred_driver_id||''}">
+            <div class="acbox" id="driverBox"></div>
+          </div>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)"><input type="checkbox" id="savePref" style="width:18px;height:18px"> Always use this driver for me</label></div>
+        <div class="row2">
+          <div class="field"><label class="lab">Driver preference</label><select id="driverSex"><option value="">No preference</option><option value="female">Female driver</option><option value="male">Male driver</option></select>
+            <div class="hint" id="driverSexHint" style="display:none;margin-top:6px;border-radius:10px;padding:8px 10px;line-height:1.4;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3"></div></div>
+          <div class="field"><label class="lab">Vehicle</label><select id="vehClass"><option value="">No preference</option><option value="sedan">Sedan</option><option value="suv">SUV</option><option value="7seater">7-Seater / group</option><option value="van">Van / large luggage</option></select></div>
         </div>
-        <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)"><input type="checkbox" id="savePref" style="width:18px;height:18px"> Always use this driver for me</label></div>`}
-      ${isHome?'':`<div class="row2">
-        <div class="field"><label class="lab">Driver preference</label><select id="driverSex"><option value="">No preference</option><option value="female">Female driver</option><option value="male">Male driver</option></select>
-          <div class="hint" id="driverSexHint" style="display:none;margin-top:6px;border-radius:10px;padding:8px 10px;line-height:1.4;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3"></div></div>
-        <div class="field"><label class="lab">Vehicle</label><select id="vehClass"><option value="">No preference</option><option value="sedan">Sedan</option><option value="suv">SUV</option><option value="7seater">7-Seater / group</option><option value="van">Van / large luggage</option></select></div>
       </div>`}
       <div class="field"><label class="lab">Alternative contact number <span style="font-weight:500;text-transform:none;color:#9aa1ab">(optional)</span></label><input type="tel" id="altphone" inputmode="tel" placeholder="e.g. 082 123 4567"></div>
       <div class="field"><label class="escort"><input type="checkbox" id="onBehalf" onchange="document.getElementById('onBehalfWrap').style.display=this.checked?'':'none'"> I'm booking for someone else</label></div>
@@ -633,11 +653,11 @@ function requiredGaps(){
   const pk=by('pickup'); if(!(pk.dataset.full||pk.value.trim())) g.push(pk);
   if(f.service==='airport'){ if(!by('airport').value) g.push(by('airport')); }
   else { const d=by('drop'); if(d&&!(d.dataset.full||d.value.trim())) g.push(d); }
-  if(by('bags').value==='') g.push(by('bags'));
+  if(f.service!=='drive_home' && by('bags').value==='') g.push(by('bags'));
   if(f.service==='drive_home'){ for(const id of ['vmake','vmodel','vcolour']){ const el=by(id); if(el&&!(el.value||'').trim()) g.push(el); } }
   return g.filter(Boolean);
 }
-window.submit=async()=>{
+window.submit=async(confirmed)=>{
   const err=document.getElementById('err'); err.style.display='none';
   const go=document.getElementById('go');
   const gaps=requiredGaps();
@@ -676,10 +696,13 @@ window.submit=async()=>{
   }
   // Bags are an EXPLICIT choice — the silent 0 default let a "medium" pick
   // sail through with no count (JD, 24 Aug, twice). "No bags" is one tap.
+  // Home Safe drives the client's own car home — no vehicle is dispatched, so
+  // luggage questions don't apply and the whole luggage card is hidden for it.
+  const _isHomeSafe=f.service==='drive_home';
   const _bagsRaw=document.getElementById('bags').value;
-  if(_bagsRaw===''){ err.textContent='How many bags are you bringing? Pick a number — "No bags" counts too.'; err.style.display='block'; return; }
+  if(!_isHomeSafe && _bagsRaw===''){ err.textContent='How many bags are you bringing? Pick a number — "No bags" counts too.'; err.style.display='block'; return; }
   const _bags=+_bagsRaw||0;
-  if((f.size==='medium'||f.size==='large')&&_bags===0){ err.textContent='You chose '+f.size+' luggage — how many bags are coming? Set Bags to 1 or more (or switch the size to Small if you’re travelling light).'; err.style.display='block'; return; }
+  if(!_isHomeSafe && (f.size==='medium'||f.size==='large')&&_bags===0){ err.textContent='You chose '+f.size+' luggage — how many bags are coming? Set Bags to 1 or more (or switch the size to Small if you’re travelling light).'; err.style.display='block'; return; }
   if(isAir){
     if(!document.getElementById('airport').value){ err.textContent='Please choose the airport.'; err.style.display='block'; return; }
   } else {
@@ -748,6 +771,10 @@ window.submit=async()=>{
       address:(inp.dataset.full||inp.value||'').trim(),
     })).filter(st=>st.address);
     booking.test=!!document.getElementById('testFlag')?.checked; // only tester tokens can flip a booking to test (enforced server-side)
+    // Review gate: the first tap of "Confirm booking" shows a trip summary so the
+    // client can catch a wrong direction/date/time before it's booked. Only the
+    // modal's "Confirm & send" (submit(true)) reaches the network below.
+    if(!confirmed){ go.disabled=false; go.textContent='Confirm booking'; renderReview(booking); return; }
     const res=await call({action:'submit',booking,save_preferred:document.getElementById('savePref')?.checked});
     if(res.ok){ showState('✅','Booking received','Trip '+res.ref+' is in — taking you back to WhatsApp…'); setTimeout(()=>{location.href='https://wa.me/27799722798';},2000); return; }
     throw new Error(res.error||'Something went wrong.');
@@ -762,6 +789,72 @@ window.submit=async()=>{
       : e.message;
     err.style.display='block';
   }
+};
+
+window.togglePrefs=function(){
+  const w=document.getElementById('prefWrap'), t=document.getElementById('prefToggle'), lab=document.getElementById('prefToggleLab');
+  if(!w||!t) return;
+  const open=w.classList.toggle('hide')===false;
+  t.classList.toggle('open',open);
+  if(lab) lab.textContent=open?'− Hide preferences':'＋ Add a preference';
+};
+
+window.closeReview=function(){ const o=document.getElementById('rvOverlay'); if(o) o.classList.remove('show'); };
+
+// Build a plain-language summary of the assembled booking so the client can
+// check it before the real submit. Reads only from the booking object + a couple
+// of display-only fields; it never mutates state or submits.
+window.renderReview=function(b){
+  const rows=[];
+  const add=(k,v)=>{ if(v!=null && String(v).trim()!=='') rows.push(`<div class="rvRow"><span class="k">${esc(String(k))}</span><span class="v">${esc(String(v))}</span></div>`); };
+  const svc=(SERVICES.find(s=>s[0]===b.service_type)||[])[1]||b.service_type;
+  add('Service', svc);
+  if(b.service_type==='airport'){
+    add('Direction', b.direction==='departure'?'Departure (to the airport)':'Arrival (from the airport)');
+    const air=(AIRPORTS.find(a=>a[0]===b.airport_code)||[])[1]||b.airport_code;
+    add('Airport', air);
+  }
+  let dateTxt=b.trip_date;
+  if(b.trip_date){ const dt=new Date(b.trip_date+'T00:00:00+02:00'); if(!isNaN(dt.getTime())) dateTxt=dt.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }
+  add('Date', dateTxt);
+  add('Pick-up time', b.pickup_time);
+  if(b.service_type==='airport'){
+    if(b.direction==='departure') add('Pick-up', b.pickup_address);
+    else add('Drop-off', b.dropoff_address);
+  } else {
+    add('Pick-up', b.pickup_address);
+    add('Drop-off', b.dropoff_address);
+  }
+  if(b.stops && b.stops.length) add('Extra stop'+(b.stops.length>1?'s':''), b.stops.map(s=>s.address).join('  ·  '));
+  if(b.service_type!=='drive_home'){
+    add('Passengers', b.passengers);
+    add('Bags', (b.luggage!=null?b.luggage:'')+(b.luggage_size?` · ${b.luggage_size}`:''));
+    const special=(b.special_items||[]);
+    if(special.length) add('Travelling with', special.join(', '));
+  }
+  if(b.flight_number) add('Flight', b.flight_number);
+  const drvName=(document.getElementById('driverSearch')||{}).value||'';
+  if(b.requested_driver_id && drvName) add('Preferred driver', drvName);
+  if(b.driver_sex_pref) add('Driver preference', b.driver_sex_pref==='female'?'Female driver':'Male driver');
+  if(b.vehicle_class_pref){ const VC={sedan:'Sedan',suv:'SUV','7seater':'7-Seater / group',van:'Van / large luggage'}; add('Vehicle', VC[b.vehicle_class_pref]||b.vehicle_class_pref); }
+  if(b.client_vehicle_make||b.client_vehicle_model||b.client_vehicle_colour) add('Your car', [b.client_vehicle_colour,b.client_vehicle_make,b.client_vehicle_model].filter(Boolean).join(' '));
+  if(b.passenger_name) add('Traveller', b.passenger_name+(b.passenger_phone?` (${b.passenger_phone})`:''));
+  const pv=document.getElementById('preview');
+  if(pv && pv.style.display!=='none' && (pv.textContent||'').trim()) add('Estimate', pv.textContent.trim());
+  if(b.test) add('⚠ Test booking', 'will not reach drivers');
+  let o=document.getElementById('rvOverlay');
+  if(!o){ o=document.createElement('div'); o.id='rvOverlay'; o.className='rvOverlay'; document.body.appendChild(o);
+    o.addEventListener('click',e=>{ if(e.target===o) closeReview(); }); }
+  o.innerHTML=`<div class="rvCard" role="dialog" aria-modal="true" aria-label="Check your trip">
+    <h3 class="rvH">Check your trip</h3>
+    <p class="rvSub">Make sure this is right — then we'll book it.</p>
+    ${rows.join('')}
+    <div class="rvBtns">
+      <button type="button" class="rvEdit" onclick="closeReview()">← Edit</button>
+      <button type="button" class="rvSend" onclick="closeReview();submit(true)">Confirm &amp; send</button>
+    </div>
+  </div>`;
+  o.classList.add('show');
 };
 
 (async function init(){
