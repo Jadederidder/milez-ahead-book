@@ -286,6 +286,13 @@ function render(p,trips,places){
   // chip. Trip cards / amend / cancel above stay the client's OWN trips only.
   const stmt=(window._data&&window._data.statement&&window._data.statement.trips&&window._data.statement.trips.length)?window._data.statement:null;
   const stTrips=stmt?stmt.trips:trips;
+  // Multi-policy (one person holding >1 policy): the server sends an additive
+  // policies[] — one entry per distinct policy {policy_number,total,used,left},
+  // most-remaining first. Only a genuine multi-policy client (>1 entry) gets the
+  // per-policy breakdown; a single-policy client (0/1 entry) keeps the single
+  // credits chip exactly as before. Absent/empty array → single-chip fallback, so
+  // an older API response that predates the field still renders unchanged.
+  const pols=(window._data&&Array.isArray(window._data.policies)&&window._data.policies.length>1)?window._data.policies:null;
   const tripsHtml=trips.length?(
     (upcoming.length?`<div class="lab" style="margin:0 0 4px">UPCOMING</div>`+upcoming.map(t=>tripRow(t,trips.indexOf(t))).join(''):'')+
     (past.length?`<div class="lab" style="margin:14px 0 4px">PAST</div>`+past.map(t=>tripRow(t,trips.indexOf(t))).join(''):'')
@@ -415,14 +422,28 @@ function render(p,trips,places){
 
     <div class="card sec" id="sec-statement" style="display:none">
       <h2>My statement</h2>
+      ${pols?`<div style="background:linear-gradient(135deg,#102245,#0d4f4a);border-radius:14px;padding:14px 16px;margin-bottom:12px;color:#fff">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-size:22px">🎟</div>
+          <div style="font-weight:800;font-size:16px">Your policies</div>
+        </div>
+        ${pols.map((pb,i)=>`<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:${i?'8px':'10px'};${i?'padding-top:8px;border-top:1px solid rgba(255,255,255,.14);':''}">
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:13px;color:#eaf1fb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pb.policy_number?esc(pb.policy_number):'Policy'}</div>
+            <div style="font-size:11.5px;color:#c9d2e0">${Number(pb.used)||0} used this membership year</div>
+          </div>
+          <div style="flex-shrink:0;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums">${Number(pb.left)||0} of ${Number(pb.total)||0} left</div>
+        </div>`).join('')}
+        <div style="font-size:11px;color:#c9d2e0;margin-top:10px">Rides left on each policy you hold.${stTrips.length?' The trips below are for your main policy.':''}</div>
+      </div>`:''}
       ${stTrips.length?`
-      ${window._data&&window._data.credits?`<div style="display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#102245,#0d4f4a);border-radius:14px;padding:14px 16px;margin-bottom:12px">
+      ${pols?'':(window._data&&window._data.credits?`<div style="display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#102245,#0d4f4a);border-radius:14px;padding:14px 16px;margin-bottom:12px">
         <div style="font-size:22px">🎟</div>
         <div style="color:#fff">
           <div style="font-weight:800;font-size:16px">${window._data.credits.left} of ${window._data.credits.total} rides left</div>
           <div style="font-size:12px;color:#c9d2e0">${window._data.credits.used} used this membership year${stmt?' · whole policy':''}</div>
         </div>
-      </div>`:''}
+      </div>`:'')}
       ${stmt?`<div class="hint" style="margin:0 0 10px">Family policy statement — trips for ${esc(stmt.members.join(', '))} count toward the shared allowance.</div>`:''}
       <button class="btn" id="pdfBtn" onclick="sendPdf()" style="margin:0 0 6px;background:var(--navy)">📄 Send my statement to this WhatsApp</button>
       <div class="hint" style="margin:0 0 12px">It arrives as a PDF in your Milez Ahead chat within a few seconds.</div>
