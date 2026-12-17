@@ -154,7 +154,40 @@ if(TOKEN && /(^|[?&])token=/.test(location.search)){
 const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
 const fmt=t=>t?new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let _map,_dirR,_drvMarker,_routePhase,_mapsReady,_last,_eta=null,_timer,_myRating=0,_myTip=null;
+let _map,_dirR,_drvMarker,_mapsReady,_last,_eta=null,_timer,_myRating=0,_myTip=null;
+// --- Directions cost control -------------------------------------------------
+// Directions is a paid Google Maps SKU. This page re-polls the trip every 12s,
+// and it used to re-request Directions on EVERY poll — the route polyline, the
+// live ETA chip AND the arrival estimate — so a single watched trip fired ~2–3
+// paid Directions calls every 12s (hundreds across a trip). We now gate every
+// request behind "have the meaningful inputs actually changed since the last
+// call?": a static or parked trip makes ~1 call per consumer and then reuses the
+// cached result. The live car marker still moves on every poll — that's the free
+// EDGE position feed below, not Directions.
+let _ds; const _dirSvc=()=>{ if(!_ds)_ds=new google.maps.DirectionsService(); return _ds; };
+const DIR_MIN_MOVE_M=150;          // below this the driver-origin route is unchanged
+const _dirState={};                // slot -> {key, origin, res}
+function _hav(a,b){ if(!a||!b||a.lat==null||b.lat==null) return Infinity; const R=6371000,r=d=>d*Math.PI/180;
+  const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(s))); }
+// Request Directions for `slot` only when its inputs changed (destination /
+// waypoints / whether there's a live origin, plus the live origin moving ≥150 m);
+// otherwise replay the cached DirectionsResult so the caller's render still runs
+// every tick for free. cb(result, status, cached).
+function routeIfChanged(slot,req,cb){
+  const origin=(req.origin&&req.origin.lat!=null)?{lat:req.origin.lat,lng:req.origin.lng}:null;
+  const key=JSON.stringify([req.destination,req.waypoints||null,req.travelMode||'DRIVING',!!origin]);
+  const prev=_dirState[slot];
+  if(prev&&prev.key===key&&(!origin||_hav(prev.origin,origin)<DIR_MIN_MOVE_M)){
+    if(prev.res&&cb)cb(prev.res,'OK',true); // inputs unchanged — reuse, no paid call
+    return;
+  }
+  _dirSvc().route(req,(res,st)=>{
+    if(st==='OK'&&res)_dirState[slot]={key,origin,res};
+    if(cb)cb(res,st,false);
+  });
+}
 function loadMaps(){ if(!MAPS_KEY) return; const s=document.createElement('script'); s.async=true; s.src='https://maps.googleapis.com/maps/api/js?key='+MAPS_KEY; s.onload=()=>{_mapsReady=true; if(_last)drawMap(_last);}; document.head.appendChild(s); }
 function drawMap(d){
   if(!MAPS_KEY||!_mapsReady||!d) return;
@@ -170,15 +203,15 @@ function drawMap(d){
   // pickup→drop-off line — we wait for them to move (see the "waiting" note).
   const _started=(d.steps.find(s=>s.key==='started')||{}).done;
   const _live=d.driver&&d.driver.live&&d.driver.lat!=null&&d.driver.lng!=null;
-  let phase,req=null;
-  if(_started && d.route.pickup && d.route.dropoff){ phase='trip'; req={origin:_live?{lat:d.driver.lat,lng:d.driver.lng}:d.route.pickup,destination:d.route.dropoff,travelMode:'DRIVING'}; }
-  else if(_live && d.route.pickup){ phase='approach'; req={origin:{lat:d.driver.lat,lng:d.driver.lng},destination:d.route.pickup,travelMode:'DRIVING'}; }
-  else { phase='wait'; }
-  if(phase!==_routePhase){
-    _routePhase=phase;
-    if(req){ _dirR.setMap(_map); new google.maps.DirectionsService().route(req,(res,st)=>{ if(st==='OK') _dirR.setDirections(res); }); }
-    else { _dirR.setMap(null); } // waiting for the driver to move — no route yet
-  } else if(req){ new google.maps.DirectionsService().route(req,(res,st)=>{ if(st==='OK') _dirR.setDirections(res); }); }
+  let req=null;
+  if(_started && d.route.pickup && d.route.dropoff){ req={origin:_live?{lat:d.driver.lat,lng:d.driver.lng}:d.route.pickup,destination:d.route.dropoff,travelMode:'DRIVING'}; }
+  else if(_live && d.route.pickup){ req={origin:{lat:d.driver.lat,lng:d.driver.lng},destination:d.route.pickup,travelMode:'DRIVING'}; }
+  // Only (re)request the route when its inputs change — a phase switch flips the
+  // destination (pickup→drop-off) so the cache key changes, and a moving live
+  // origin re-requests past the 150 m threshold. Same polyline as before, but a
+  // static trip stops re-paying every 12s.
+  if(req){ _dirR.setMap(_map); routeIfChanged('route',req,(res,st)=>{ if(st==='OK') _dirR.setDirections(res); }); }
+  else { _dirR.setMap(null); } // waiting for the driver to move — no route yet
   if(d.driver&&d.driver.lat!=null&&d.driver.lng!=null){ const pos={lat:d.driver.lat,lng:d.driver.lng}; if(!_drvMarker){_drvMarker=new google.maps.Marker({map:_map,position:pos,title:'Your driver',zIndex:99,icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#9b1fe8',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});}else _drvMarker.setPosition(pos); }
   computeEta();
   computeArrival();
@@ -188,7 +221,7 @@ function computeEta(){
   if(!_mapsReady||!_last) return;
   const d=_last, st=k=>(d.steps.find(s=>s.key===k)||{}).done;
   if(!(d.driver&&d.driver.live&&!st('arrived')&&!st('started')&&!d.cancelled)||d.driver.lat==null||!d.route.pickup){_eta=null;return;}
-  new google.maps.DirectionsService().route({origin:{lat:d.driver.lat,lng:d.driver.lng},destination:d.route.pickup,travelMode:'DRIVING'},(res,s)=>{
+  routeIfChanged('eta',{origin:{lat:d.driver.lat,lng:d.driver.lng},destination:d.route.pickup,travelMode:'DRIVING'},(res,s)=>{
     if(s==='OK'&&res.routes[0]){_eta=res.routes[0].legs[0].duration.text; const el=document.getElementById('eta'); if(el){el.style.display='inline-block';el.textContent='🛣️ ~'+_eta+' away';}}
   });
 }
@@ -203,7 +236,7 @@ function computeArrival(){
   if(started&&live){req.origin={lat:d.driver.lat,lng:d.driver.lng};}        // mid-trip: straight to drop-off
   else if(live){req.origin={lat:d.driver.lat,lng:d.driver.lng};req.waypoints=[{location:d.route.pickup}];} // en route via pickup
   else {req.origin=d.route.pickup;}                                          // scheduled: from pickup
-  new google.maps.DirectionsService().route(req,(res,s)=>{
+  routeIfChanged('arrival',req,(res,s)=>{
     if(s!=='OK'||!res.routes[0]) return;
     const secs=res.routes[0].legs.reduce((a,l)=>a+l.duration.value,0);
     let base=new Date();
