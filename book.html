@@ -214,7 +214,7 @@ function render(){
         <div class="hint" id="flightHint" style="display:none;margin-top:6px;border-radius:10px;padding:8px 10px;line-height:1.4"></div></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card ${isHome?'hide':''}">
       <div class="row2"><div class="field"><label class="lab">Passengers</label><select id="pax">${Array.from({length:14},(_,i)=>i+1).map(n=>`<option${n===1?' selected':''}>${n}</option>`).join('')}</select></div>
       <div class="field"><label class="lab">Bags<span class="rq">*</span></label><select id="bags"><option value="" selected>How many?</option><option value="0">No bags</option>${Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}">${n}</option>`).join('')}</select></div></div>
       <div class="field"><label class="lab">Luggage size</label><div class="seg"><button type="button" data-sz="small" class="szb sel" onclick="setSz('small')">Small</button><button type="button" data-sz="medium" class="szb" onclick="setSz('medium')">Medium</button><button type="button" data-sz="large" class="szb" onclick="setSz('large')">Large</button></div></div>
@@ -653,7 +653,7 @@ function requiredGaps(){
   const pk=by('pickup'); if(!(pk.dataset.full||pk.value.trim())) g.push(pk);
   if(f.service==='airport'){ if(!by('airport').value) g.push(by('airport')); }
   else { const d=by('drop'); if(d&&!(d.dataset.full||d.value.trim())) g.push(d); }
-  if(by('bags').value==='') g.push(by('bags'));
+  if(f.service!=='drive_home' && by('bags').value==='') g.push(by('bags'));
   if(f.service==='drive_home'){ for(const id of ['vmake','vmodel','vcolour']){ const el=by(id); if(el&&!(el.value||'').trim()) g.push(el); } }
   return g.filter(Boolean);
 }
@@ -696,10 +696,13 @@ window.submit=async(confirmed)=>{
   }
   // Bags are an EXPLICIT choice — the silent 0 default let a "medium" pick
   // sail through with no count (JD, 24 Aug, twice). "No bags" is one tap.
+  // Home Safe drives the client's own car home — no vehicle is dispatched, so
+  // luggage questions don't apply and the whole luggage card is hidden for it.
+  const _isHomeSafe=f.service==='drive_home';
   const _bagsRaw=document.getElementById('bags').value;
-  if(_bagsRaw===''){ err.textContent='How many bags are you bringing? Pick a number — "No bags" counts too.'; err.style.display='block'; return; }
+  if(!_isHomeSafe && _bagsRaw===''){ err.textContent='How many bags are you bringing? Pick a number — "No bags" counts too.'; err.style.display='block'; return; }
   const _bags=+_bagsRaw||0;
-  if((f.size==='medium'||f.size==='large')&&_bags===0){ err.textContent='You chose '+f.size+' luggage — how many bags are coming? Set Bags to 1 or more (or switch the size to Small if you’re travelling light).'; err.style.display='block'; return; }
+  if(!_isHomeSafe && (f.size==='medium'||f.size==='large')&&_bags===0){ err.textContent='You chose '+f.size+' luggage — how many bags are coming? Set Bags to 1 or more (or switch the size to Small if you’re travelling light).'; err.style.display='block'; return; }
   if(isAir){
     if(!document.getElementById('airport').value){ err.textContent='Please choose the airport.'; err.style.display='block'; return; }
   } else {
@@ -823,10 +826,12 @@ window.renderReview=function(b){
     add('Drop-off', b.dropoff_address);
   }
   if(b.stops && b.stops.length) add('Extra stop'+(b.stops.length>1?'s':''), b.stops.map(s=>s.address).join('  ·  '));
-  add('Passengers', b.passengers);
-  add('Bags', (b.luggage!=null?b.luggage:'')+(b.luggage_size?` · ${b.luggage_size}`:''));
-  const special=(b.special_items||[]);
-  if(special.length) add('Travelling with', special.join(', '));
+  if(b.service_type!=='drive_home'){
+    add('Passengers', b.passengers);
+    add('Bags', (b.luggage!=null?b.luggage:'')+(b.luggage_size?` · ${b.luggage_size}`:''));
+    const special=(b.special_items||[]);
+    if(special.length) add('Travelling with', special.join(', '));
+  }
   if(b.flight_number) add('Flight', b.flight_number);
   const drvName=(document.getElementById('driverSearch')||{}).value||'';
   if(b.requested_driver_id && drvName) add('Preferred driver', drvName);
