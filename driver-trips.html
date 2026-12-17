@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Milez Ahead — My trips</title>
+<style>
+  :root{--navy:#282848;--teal:#007880;--gold:#C0B070;--bg:#FBFAF7;--muted:#8a8aa0}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--navy);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:540px;margin:0 auto;padding:18px 16px 44px}
+  .brand{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+  .logo .a{color:var(--gold)}.logo .b{color:var(--teal)}
+  .brand .t{font-weight:800;letter-spacing:.2px}.brand .s{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--teal);font-weight:700}
+  .refresh{margin-left:auto;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:7px 11px;font-size:12px;font-weight:700;color:var(--navy);cursor:pointer}
+  .refresh:active{background:#f3f3f8}
+  .card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:16px;box-shadow:0 2px 14px rgba(0,0,0,.04);margin-bottom:12px}
+  .greet{font-size:13px;color:var(--teal);font-weight:700;margin-bottom:4px}
+  .headline{font-size:20px;font-weight:800;line-height:1.25}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .suspend{background:#fff3f1;border-color:#f3c7c0}
+  .suspend .headline{color:#c0392b;font-size:16px}
+  .daygroup{margin:18px 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+  .trip{position:relative}
+  .thead{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  .pill{font-size:10.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+  .ref{margin-left:auto;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .route{position:relative;margin:4px 0 2px}
+  .rrow{display:flex;gap:11px;align-items:flex-start;position:relative;padding:5px 0}
+  .rdot{width:13px;height:13px;border-radius:50%;flex:0 0 13px;margin-top:3px;z-index:1}
+  .rdot.green{background:#22c55e}.rdot.red{background:#ef4444}
+  .rrow:first-child::after{content:'';position:absolute;left:6px;top:21px;bottom:-3px;border-left:2px dotted #c3c3d0}
+  .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .val{font-weight:600;line-height:1.3}
+  .meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px;padding-top:11px;border-top:1px solid rgba(0,0,0,.05)}
+  .chip{display:inline-flex;align-items:center;gap:5px;background:#f1f4f8;color:#3a3a52;font-size:12px;font-weight:600;padding:5px 10px;border-radius:9px}
+  .chip.warn{background:#fdf2e9;color:#b9770e}
+  .pax{display:flex;align-items:center;gap:10px;margin-top:11px;padding-top:11px;border-top:1px solid rgba(0,0,0,.05)}
+  .pax .nm{font-weight:700}.pax .rl{font-size:11px;color:var(--muted)}
+  .callbtn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:13px;padding:9px 14px;border-radius:11px}
+  .callbtn:active{opacity:.9}
+  .mp{display:flex;gap:9px;align-items:flex-start;margin-top:11px;padding-top:11px;border-top:1px solid rgba(0,0,0,.05)}
+  .mp .ic{font-size:15px;line-height:1.4}
+  .notes{margin-top:10px;font-size:13px;color:#4a4a63;background:#faf8f2;border:1px solid #efe8d4;border-radius:10px;padding:9px 11px;line-height:1.4}
+  .nav a{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--navy);text-decoration:none;margin-top:9px}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:26px 14px}
+  .foot{text-align:center;color:#a3a3b5;font-size:11px;margin-top:16px;line-height:1.5}
+  a.wa{display:block;background:linear-gradient(135deg,#25b563,#128c50);color:#fff;font-weight:800;font-size:15px;padding:14px;border-radius:14px;text-decoration:none;margin-bottom:10px}
+  a.tel{display:block;border:1px solid #e3e5ea;background:#fff;color:#12233f;font-weight:700;font-size:14px;padding:12px;border-radius:14px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo" id="brandLogo"><span class="a">M</span><span class="b">A</span></div>
+    <div><div class="t" id="brandName">Milez Ahead</div><div class="s" id="brandSub">My trips</div></div>
+    <button class="refresh" id="refreshBtn" onclick="tick(true)" style="display:none">↻ Refresh</button>
+  </div>
+  <div id="app"><div class="card"><div class="headline">Loading your trips…</div></div></div>
+  <div class="foot">Powered by Milez Ahead<br>We will never ask for a password, an OTP or card details on this page.</div>
+</div>
+<script>
+const EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/driver-trips';
+// SECURITY: read the opaque driver token from the URL FRAGMENT first (never sent to
+// servers/proxies in the Referer header or stored in access logs), falling back to the
+// query string so an older link still works. If it arrived in the query string, scrub
+// it into the fragment so it stops leaking — the token is the only gate on this page.
+const TOKEN=new URLSearchParams(location.hash.slice(1)).get('token')
+  || new URLSearchParams(location.search).get('token') || '';
+if(TOKEN && /(^|[?&])token=/.test(location.search)){
+  try{history.replaceState(null,'',location.pathname+'#token='+encodeURIComponent(TOKEN));}catch(_){}
+}
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// House (Milez) default brand — shown while loading and on a dead/expired link (no
+// driver → no tenant). DRIVE is one app themed per operator; the edge function returns
+// the driver's operator brand (N&A, Ikhozi, …) and we re-skin the page to match.
+const HOUSE_BRAND={name:'Milez Ahead',appTitle:'My trips',logo:null,navy:'#282848',teal:'#007880',accent:'#C0B070'};
+function applyBrand(b){
+  b=b||HOUSE_BRAND;
+  const r=document.documentElement.style;
+  r.setProperty('--navy',b.navy||HOUSE_BRAND.navy);
+  r.setProperty('--teal',b.teal||HOUSE_BRAND.teal);
+  r.setProperty('--gold',b.accent||HOUSE_BRAND.accent);
+  const nm=document.getElementById('brandName'); if(nm) nm.textContent=b.name||HOUSE_BRAND.name;
+  const sub=document.getElementById('brandSub'); if(sub) sub.textContent=b.appTitle||HOUSE_BRAND.appTitle;
+  try{document.title=(b.name||HOUSE_BRAND.name)+' — '+(b.appTitle||HOUSE_BRAND.appTitle);}catch(_){}
+  const logo=document.getElementById('brandLogo');
+  if(logo){
+    if(b.logo){ logo.innerHTML='<img src="'+esc(b.logo)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:11px" onerror="this.remove()">'; }
+    else {
+      const parts=(b.name||'').trim().split(/\s+/);
+      const a=((parts[0]||'')[0]||'M').toUpperCase(), bb=((parts[1]||'')[0]||'A').toUpperCase();
+      logo.innerHTML='<span class="a">'+esc(a)+'</span><span class="b">'+esc(bb)+'</span>';
+    }
+  }
+}
+const WA='https://wa.me/27799722798?text='+encodeURIComponent('Hi, please send me a fresh Milez Ahead driver link for my trips');
+const PILL={
+  captured:['Booked','#eef2f7','#3a3a52'],
+  awaiting_driver:['Awaiting','#fdf2e9','#b9770e'],
+  driver_assigned:['Assigned','#e9f0fb','#2456b8'],
+  driver_confirmed:['Confirmed','#eef6f0','#0a7d4b'],
+  in_progress:['In trip','#e7f5f6','#007880'],
+  completed:['Done','#eef6f0','#0a7d4b'],
+  cancelled:['Cancelled','#fdecea','#c0392b'],
+  no_show:['No-show','#fdecea','#c0392b'],
+};
+function dayLabel(d){
+  if(!d) return 'Unscheduled';
+  const today=new Date(); today.setHours(0,0,0,0);
+  const dt=new Date(d+'T00:00:00');
+  const diff=Math.round((dt-today)/86400000);
+  if(diff===0) return 'Today';
+  if(diff===1) return 'Tomorrow';
+  if(diff===-1) return 'Yesterday';
+  return dt.toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'});
+}
+function deadLink(msg){
+  document.getElementById('app').innerHTML='<div class="card" style="text-align:center">'
+    +'<img src="milez-wa-header.png" alt="Milez Ahead" style="display:block;width:60%;max-width:200px;height:auto;margin:2px auto 14px">'
+    +'<div class="headline">'+esc(msg)+'</div>'
+    +'<div class="sub" style="margin:8px 0 16px">You are in the right place — this is the genuine Milez Ahead driver screen. Links go stale when they are refreshed. Tap below and your controller will send you a fresh one.</div>'
+    +'<a class="wa" href="'+WA+'">💬 Ask for a fresh link on WhatsApp</a>'
+    +'<a class="tel" href="tel:+27799722798">📞 Call the control room</a>'
+    +'</div>';
+}
+// Shown ONLY on a cold first load that couldn't reach the server (transient 5xx /
+// network blip). Never shown once we have a good view — then we silently keep the
+// last good trips and retry. This must not read as "expired": the link is fine.
+function softError(){
+  const app=document.getElementById('app');
+  if(app) app.innerHTML='<div class="card"><div class="headline">Just a moment…</div>'
+    +'<div class="sub" style="margin-top:6px">We couldn\'t reach the server. This page keeps trying — your trips will appear here automatically.</div></div>';
+}
+function tripCard(t){
+  const p=PILL[t.status]||[t.status||'','#eef2f7','#3a3a52'];
+  const pill='<span class="pill" style="background:'+p[1]+';color:'+p[2]+'">'+esc(p[0])+'</span>';
+  const time=t.pickupTime?'<span class="time">'+esc(t.pickupTime)+'</span>':'<span class="time" style="font-size:14px;color:var(--muted)">—</span>';
+  const route='<div class="route">'
+    +'<div class="rrow"><span class="rdot green"></span><div><div class="lbl">Pickup</div><div class="val">'+esc(t.pickup||'—')+'</div></div></div>'
+    +'<div class="rrow"><span class="rdot red"></span><div><div class="lbl">Drop-off</div><div class="val">'+esc(t.dropoff||'—')+'</div></div></div>'
+    +'</div>';
+  const mp=t.meetingPoint?'<div class="mp"><span class="ic">📍</span><div><div class="lbl">Where to meet</div><div class="val">'+esc(t.meetingPoint)+'</div></div></div>':'';
+  const chips=[];
+  if(t.appointmentTime) chips.push('<span class="chip warn">⏰ Appointment '+esc(t.appointmentTime)+'</span>');
+  if(t.flightNumber) chips.push('<span class="chip">✈️ '+esc(t.flightNumber)+'</span>');
+  if(t.luggage) chips.push('<span class="chip">🧳 '+esc(String(t.luggage))+'</span>');
+  (t.specialItems||[]).forEach(s=>chips.push('<span class="chip">• '+esc(s)+'</span>'));
+  const meta=chips.length?'<div class="meta">'+chips.join('')+'</div>':'';
+  let pax='';
+  if(t.passengerName||t.passengerPhone){
+    const call=t.passengerPhone?'<a class="callbtn" href="tel:'+esc(t.passengerPhone)+'">📞 Call</a>':'';
+    pax='<div class="pax"><div><div class="nm">'+esc(t.passengerName||'Passenger')+'</div><div class="rl">Passenger</div></div>'+call+'</div>';
+  }
+  const notes=t.notes?'<div class="notes">📝 '+esc(t.notes)+'</div>':'';
+  let nav='';
+  if(t.pickup){
+    const q=encodeURIComponent(t.pickup);
+    nav='<div class="nav"><a href="https://www.google.com/maps/dir/?api=1&destination='+q+'" target="_blank" rel="noopener noreferrer">🧭 Navigate to pickup</a></div>';
+  }
+  return '<div class="card trip"><div class="thead">'+time+pill+'<span class="ref">'+esc(t.ref||'')+'</span></div>'
+    +route+mp+meta+pax+notes+nav+'</div>';
+}
+function render(d){
+  const app=document.getElementById('app');
+  document.getElementById('refreshBtn').style.display=d?'inline-block':'none';
+  if(!d){ applyBrand(HOUSE_BRAND); deadLink('This driver link has expired'); return; }
+  applyBrand(d.brand);
+  const name=(d.driver&&d.driver.name)?esc(d.driver.name):'';
+  const trips=d.trips||[];
+  let head='<div class="card'+(d.driver&&d.driver.suspended?' suspend':'')+'">'
+    +(name?'<div class="greet">Hi '+name+' 👋</div>':'')
+    +'<div class="headline">'+(d.driver&&d.driver.suspended?'Your account is paused':(trips.length?'Your upcoming trips':'No trips right now'))+'</div>'
+    +'<div class="sub">'+(d.driver&&d.driver.suspended
+        ? 'Please contact the control room before accepting trips.'
+        : (trips.length? trips.length+' trip'+(trips.length>1?'s':'')+' on your plate · updates automatically'
+                       : 'New trips will appear here as soon as they are assigned to you.'))+'</div>'
+    +'</div>';
+  let body='';
+  if(trips.length){
+    let lastDay=null;
+    trips.forEach(t=>{
+      const dl=dayLabel(t.tripDate);
+      if(dl!==lastDay){ body+='<div class="daygroup">'+esc(dl)+'</div>'; lastDay=dl; }
+      body+=tripCard(t);
+    });
+  } else if(!(d.driver&&d.driver.suspended)){
+    body='<div class="card"><div class="empty">🚗 You are all clear. Keep this page open — new trips land here automatically.</div></div>';
+  }
+  app.innerHTML=head+body;
+}
+let _timer=null, _inflight=false, _dead=false, _loadedOnce=false;
+function stopPolling(){ if(_timer){ clearInterval(_timer); _timer=null; } }
+async function tick(manual){
+  if(!TOKEN){ render(null); return; }
+  // Link proven dead (a definitive 404). Never poll again, and never let any
+  // response repaint over the dead-link screen.
+  if(_dead) return;
+  // One request in flight at a time. Overlapping polls (60s timer + manual taps)
+  // can race so a slower, older response lands after a newer one — or after a
+  // 404 — and restores stale trips. Serialising kills that.
+  if(_inflight) return;
+  _inflight=true;
+  const btn=document.getElementById('refreshBtn');
+  if(manual&&btn){ btn.textContent='↻ Refreshing…'; }
+  try{
+    // Send the opaque driver token in a request HEADER, never the URL/query — a
+    // query-string credential lands in server/proxy access logs (CWE-598). The
+    // token stays in the page fragment only (never sent in Referer).
+    const r=await fetch(EDGE,{headers:{'x-driver-token':TOKEN},cache:'no-store'});
+    if(_dead) return;                       // killed while awaiting
+    // Definitive "no such driver" → link is dead. Only a 404 does this.
+    if(r.status===404){ _dead=true; stopPolling(); render(null); return; }
+    // Transient error (5xx / 429 / anything not ok). Keep the last good view if we
+    // have one; only on a cold first load show a gentle retry state. NEVER flip a
+    // working screen to the scary "expired" view because of a blip.
+    if(!r.ok){ if(!_loadedOnce) softError(); return; }
+    const d=await r.json();
+    _loadedOnce=true;
+    render(d);
+  }catch(e){
+    // Network error — same policy as a transient server error.
+    if(!_loadedOnce && !_dead) softError();
+  }
+  finally{ _inflight=false; if(btn) btn.textContent='↻ Refresh'; }
+}
+tick();
+_timer=setInterval(tick,60000);
+</script>
+</body>
+</html>
