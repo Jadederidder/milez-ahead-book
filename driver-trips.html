@@ -127,6 +127,14 @@ function deadLink(msg){
     +'<a class="tel" href="tel:+27799722798">📞 Call the control room</a>'
     +'</div>';
 }
+// Shown ONLY on a cold first load that couldn't reach the server (transient 5xx /
+// network blip). Never shown once we have a good view — then we silently keep the
+// last good trips and retry. This must not read as "expired": the link is fine.
+function softError(){
+  const app=document.getElementById('app');
+  if(app) app.innerHTML='<div class="card"><div class="headline">Just a moment…</div>'
+    +'<div class="sub" style="margin-top:6px">We couldn\'t reach the server. This page keeps trying — your trips will appear here automatically.</div></div>';
+}
 function tripCard(t){
   const p=PILL[t.status]||[t.status||'','#eef2f7','#3a3a52'];
   const pill='<span class="pill" style="background:'+p[1]+';color:'+p[2]+'">'+esc(p[0])+'</span>';
@@ -151,7 +159,7 @@ function tripCard(t){
   let nav='';
   if(t.pickup){
     const q=encodeURIComponent(t.pickup);
-    nav='<div class="nav"><a href="https://www.google.com/maps/dir/?api=1&destination='+q+'" target="_blank" rel="noopener">🧭 Navigate to pickup</a></div>';
+    nav='<div class="nav"><a href="https://www.google.com/maps/dir/?api=1&destination='+q+'" target="_blank" rel="noopener noreferrer">🧭 Navigate to pickup</a></div>';
   }
   return '<div class="card trip"><div class="thead">'+time+pill+'<span class="ref">'+esc(t.ref||'')+'</span></div>'
     +route+mp+meta+pax+notes+nav+'</div>';
@@ -184,18 +192,40 @@ function render(d){
   }
   app.innerHTML=head+body;
 }
-let _timer=null;
+let _timer=null, _inflight=false, _dead=false, _loadedOnce=false;
+function stopPolling(){ if(_timer){ clearInterval(_timer); _timer=null; } }
 async function tick(manual){
   if(!TOKEN){ render(null); return; }
+  // Link proven dead (a definitive 404). Never poll again, and never let any
+  // response repaint over the dead-link screen.
+  if(_dead) return;
+  // One request in flight at a time. Overlapping polls (60s timer + manual taps)
+  // can race so a slower, older response lands after a newer one — or after a
+  // 404 — and restores stale trips. Serialising kills that.
+  if(_inflight) return;
+  _inflight=true;
   const btn=document.getElementById('refreshBtn');
   if(manual&&btn){ btn.textContent='↻ Refreshing…'; }
   try{
-    const r=await fetch(EDGE+'?token='+encodeURIComponent(TOKEN),{cache:'no-store'});
-    if(r.status===404){ render(null); if(_timer){clearInterval(_timer);_timer=null;} return; }
-    const d=r.ok?await r.json():null;
+    // Send the opaque driver token in a request HEADER, never the URL/query — a
+    // query-string credential lands in server/proxy access logs (CWE-598). The
+    // token stays in the page fragment only (never sent in Referer).
+    const r=await fetch(EDGE,{headers:{'x-driver-token':TOKEN},cache:'no-store'});
+    if(_dead) return;                       // killed while awaiting
+    // Definitive "no such driver" → link is dead. Only a 404 does this.
+    if(r.status===404){ _dead=true; stopPolling(); render(null); return; }
+    // Transient error (5xx / 429 / anything not ok). Keep the last good view if we
+    // have one; only on a cold first load show a gentle retry state. NEVER flip a
+    // working screen to the scary "expired" view because of a blip.
+    if(!r.ok){ if(!_loadedOnce) softError(); return; }
+    const d=await r.json();
+    _loadedOnce=true;
     render(d);
-  }catch(e){ /* keep the last good view; try again next tick */ }
-  finally{ if(btn) btn.textContent='↻ Refresh'; }
+  }catch(e){
+    // Network error — same policy as a transient server error.
+    if(!_loadedOnce && !_dead) softError();
+  }
+  finally{ _inflight=false; if(btn) btn.textContent='↻ Refresh'; }
 }
 tick();
 _timer=setInterval(tick,60000);
