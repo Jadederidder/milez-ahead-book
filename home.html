@@ -56,6 +56,14 @@
   .map-fb .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%) rotate(45deg);width:24px;height:24px;
       border-radius:50% 50% 50% 0;background:var(--mz-pop);border:3px solid #fff;box-shadow:0 6px 14px rgba(8,14,30,.5)}
 
+  /* "You are here" marker — custom OverlayView on the live map (tip sits on the exact coord) */
+  .me-ov{position:absolute;transform:translate(-50%,-100%);pointer-events:none;z-index:40}
+  .me-ov .me-pulse{position:absolute;left:50%;bottom:0;width:22px;height:22px;margin:0 0 -11px -11px;border-radius:50%;
+    background:var(--mz-teal);opacity:.45;animation:mePulse 2.6s cubic-bezier(.33,.6,.3,1) infinite}
+  .me-ov .me-pin{position:relative;display:block;width:38px;height:46px;filter:drop-shadow(0 5px 10px rgba(6,12,26,.45))}
+  @keyframes mePulse{0%{transform:scale(.45);opacity:.5}70%{transform:scale(3.2);opacity:0}100%{transform:scale(3.2);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.me-ov .me-pulse{animation:none;opacity:.28;transform:scale(1.7)}}
+
   /* recenter control floats top-right of the map */
   .fab{position:absolute;z-index:20;border:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;
     box-shadow:0 6px 18px rgba(6,12,26,.34)}
@@ -279,7 +287,7 @@ try{ const u=new URL(location.href);
 }catch(_){}
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id);
-let _map,_ready,_tilesOk,_me,_meMarker,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
+let _map,_ready,_tilesOk,_me,_meOverlay,_MeOverlayClass,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
     _mapType='hybrid',_state='idle',_data=null,_live=null,_timer,_lastDrv=null;
 
 function toast(m){const t=el('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
@@ -347,10 +355,35 @@ function initMap(){
   placeMe();
   if(_state==='live')drawLive(_live,true);
 }
+/* Premium "you are here" marker — navy→teal teardrop with a gold ring (matches the
+   avatar + Book FAB) and a soft accuracy pulse. Rendered as a custom OverlayView so
+   the pulse can be real CSS (and respect prefers-reduced-motion); the teardrop tip
+   sits on the exact coordinate. Only ever drawn at a real geolocation fix. */
+const ME_PIN_SVG=`<svg class="me-pin" viewBox="0 0 38 46" width="38" height="46" aria-hidden="true">
+  <defs><linearGradient id="meGrad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" style="stop-color:var(--mz-navy)"/><stop offset="1" style="stop-color:var(--mz-teal)"/>
+  </linearGradient></defs>
+  <path d="M19 1.6C9.9 1.6 2.6 8.9 2.6 18c0 11.2 16.4 25.6 16.4 25.6S35.4 29.2 35.4 18C35.4 8.9 28.1 1.6 19 1.6Z"
+    fill="url(#meGrad)" stroke="var(--mz-gold)" stroke-width="2.4"/>
+  <circle cx="19" cy="17.6" r="6" fill="#fff" fill-opacity=".95"/></svg>`;
+function meOverlayClass(){
+  if(_MeOverlayClass)return _MeOverlayClass;
+  _MeOverlayClass=class extends google.maps.OverlayView{
+    constructor(pos){ super(); this._pos=pos; this._div=null; }
+    onAdd(){ const d=document.createElement('div'); d.className='me-ov';
+      d.innerHTML='<span class="me-pulse"></span>'+ME_PIN_SVG; this._div=d;
+      this.getPanes().overlayLayer.appendChild(d); }
+    draw(){ const proj=this.getProjection(); if(!proj||!this._div)return;
+      const pt=proj.fromLatLngToDivPixel(new google.maps.LatLng(this._pos.lat,this._pos.lng));
+      if(!pt)return; this._div.style.left=pt.x+'px'; this._div.style.top=pt.y+'px'; }
+    setPos(pos){ this._pos=pos; this.draw(); }
+    onRemove(){ if(this._div){this._div.remove(); this._div=null;} } };
+  return _MeOverlayClass;
+}
 function placeMe(){ if(!_map||!_me||_mapFailed)return;
-  const icon={path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3.5};
-  if(!_meMarker)_meMarker=new google.maps.Marker({map:_map,position:_me,icon,zIndex:50,title:'You'});
-  else _meMarker.setPosition(_me);
+  const Cls=meOverlayClass();
+  if(!_meOverlay){ _meOverlay=new Cls(_me); _meOverlay.setMap(_map); }
+  else _meOverlay.setPos(_me);
 }
 function locate(){
   if(!navigator.geolocation)return;
