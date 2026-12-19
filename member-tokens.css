@@ -1,0 +1,74 @@
+/* ============================================================================
+   Milez Ahead — Member design tokens · single source of truth
+   See DESIGN.md. Phase 1 (feat/member-design-system-phase1).
+
+   - Colour tokens below are LIVE-consumed by profile.html + track.html (they
+     map their local palette vars onto these, which ends the palette drift).
+   - Dual-surface, type scale, spacing and radius are the FOUNDATION that
+     Phases 2-4 (home, membership, live cabin, booking/payment) build on.
+   - No @font-face / webfont @import here on purpose: a page opts into
+     Fraunces / Hanken Grotesk / IBM Plex Mono with its OWN <link> when it
+     adopts them, so pages that don't use them pay nothing. Canonical link:
+     https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap
+   ========================================================================== */
+:root{
+  /* Canvas + ink ---------------------------------------------------------- */
+  --mz-ivory:#F6F2E9;        /* daylight canvas */
+  --mz-ivory-card:#FFFDF8;   /* daylight card */
+  --mz-ink:#101A30;          /* primary ink on daylight */
+  --mz-navy:#17233F;
+  --mz-navy-2:#1F3156;
+  --mz-cabin:#0B1224;        /* midnight cabin canvas (live/night) */
+  --mz-cabin-2:#070C18;
+
+  /* Accents — gold = hairline/detail only; teal = motion/live only -------- */
+  --mz-gold:#C3912F;
+  --mz-gold-soft:#D8B25A;
+  --mz-teal:#0F8E86;
+  --mz-teal-2:#15A79B;       /* lighter teal — gradient partner */
+  --mz-teal-glow:#2FD0C2;    /* live accent on cabin */
+
+  /* Text + hairlines ------------------------------------------------------ */
+  --mz-muted:#6A7488;
+  --mz-line:#E6E0D3;
+  --mz-line-gold:rgba(195,145,47,.38);
+  --mz-line-cabin:rgba(216,178,90,.22);
+
+  /* Semantic -------------------------------------------------------------- */
+  --mz-success:#2FA078;
+  --mz-warning:#C3912F;
+  --mz-error:#C76B6B;
+  --mz-info:#0F8E86;
+
+  /* Type — opt in per page with the Google Fonts link above; fallbacks safe */
+  --mz-font-display:'Fraunces',Georgia,'Times New Roman',serif;
+  --mz-font-ui:'Hanken Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --mz-font-data:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+
+  /* Radius ---------------------------------------------------------------- */
+  --mz-radius-sm:11px;
+  --mz-radius-md:14px;
+  --mz-radius-lg:18px;
+  --mz-radius-pill:999px;
+
+  /* Spacing (4px base) ---------------------------------------------------- */
+  --mz-2xs:2px; --mz-xs:4px; --mz-sm:8px; --mz-md:16px;
+  --mz-lg:24px; --mz-xl:32px; --mz-2xl:48px; --mz-3xl:64px;
+
+  /* Contextual aliases — daylight is the default surface ------------------ */
+  --mz-canvas:var(--mz-ivory);
+  --mz-surface:var(--mz-ivory-card);
+  --mz-on-canvas:var(--mz-ink);
+  --mz-hairline:var(--mz-line);
+}
+
+/* Midnight cabin surface — the live / night context (Phase 3 adopts it).
+   Switch with <body data-surface="cabin"> (or any ancestor). Descendants
+   inherit the cabin aliases; gold softens for the dark field. */
+[data-surface="cabin"]{
+  --mz-canvas:var(--mz-cabin);
+  --mz-surface:var(--mz-cabin-2);
+  --mz-on-canvas:#EEF1F6;
+  --mz-hairline:var(--mz-line-cabin);
+  --mz-gold:var(--mz-gold-soft);
+}
