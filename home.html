@@ -56,6 +56,21 @@
   .map-fb .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%) rotate(45deg);width:24px;height:24px;
       border-radius:50% 50% 50% 0;background:var(--mz-pop);border:3px solid #fff;box-shadow:0 6px 14px rgba(8,14,30,.5)}
 
+  /* "You are here" marker — custom OverlayView on the live map (tip sits on the exact coord).
+     The circular head carries the member's profile photo (or initials), gold-ringed to match
+     the top-banner avatar; a gold tail points to the coordinate; a soft accuracy pulse under it. */
+  .me-ov{position:absolute;transform:translate(-50%,-100%);pointer-events:none;z-index:40}
+  .me-ov .me-pulse{position:absolute;left:50%;bottom:0;width:22px;height:22px;margin:0 0 -11px -11px;border-radius:50%;
+    background:var(--mz-teal);opacity:.45;animation:mePulse 2.6s cubic-bezier(.33,.6,.3,1) infinite}
+  .me-ov .me-mark{position:relative;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 6px 12px rgba(6,12,26,.5))}
+  .me-ov .me-head{width:48px;height:48px;border-radius:50%;border:2.5px solid var(--mz-gold);overflow:hidden;
+    background:linear-gradient(150deg,#1b3566,#0e2547);display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:800;font-size:17px;line-height:1}
+  .me-ov .me-head img{width:100%;height:100%;object-fit:cover;display:block}
+  .me-ov .me-tail{width:0;height:0;margin-top:-3px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:13px solid var(--mz-gold)}
+  @keyframes mePulse{0%{transform:scale(.45);opacity:.5}70%{transform:scale(3.2);opacity:0}100%{transform:scale(3.2);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.me-ov .me-pulse{animation:none;opacity:.28;transform:scale(1.7)}}
+
   /* recenter control floats top-right of the map */
   .fab{position:absolute;z-index:20;border:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;
     box-shadow:0 6px 18px rgba(6,12,26,.34)}
@@ -279,7 +294,7 @@ try{ const u=new URL(location.href);
 }catch(_){}
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id);
-let _map,_ready,_tilesOk,_me,_meMarker,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
+let _map,_ready,_tilesOk,_me,_meOverlay,_MeOverlayClass,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
     _mapType='hybrid',_state='idle',_data=null,_live=null,_timer,_lastDrv=null;
 
 function toast(m){const t=el('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
@@ -347,10 +362,37 @@ function initMap(){
   placeMe();
   if(_state==='live')drawLive(_live,true);
 }
+/* Premium "you are here" marker — the member's profile photo (or initials) in a
+   gold-ringed circular head that matches the top-banner avatar, a gold tail pointing
+   to the exact coordinate, and a soft accuracy pulse beneath it. Rendered as a custom
+   OverlayView (not AdvancedMarkerElement, which would require a cloud Map ID) so the
+   head can be an <img> and the pulse real CSS that respects prefers-reduced-motion.
+   Only ever drawn at a real geolocation fix. */
+function meHeadHTML(p){ p=p||{};
+  return p.avatar_url
+    ? '<img src="'+esc(p.avatar_url)+'" alt="" onerror="this.outerHTML=\''+esc(initials2(p.full_name))+'\'">'
+    : esc(initials2(p.full_name)); }
+function meOverlayClass(){
+  if(_MeOverlayClass)return _MeOverlayClass;
+  _MeOverlayClass=class extends google.maps.OverlayView{
+    constructor(pos,prof){ super(); this._pos=pos; this._prof=prof||{}; this._div=null; }
+    onAdd(){ const d=document.createElement('div'); d.className='me-ov';
+      d.innerHTML='<span class="me-pulse"></span><div class="me-mark"><div class="me-head">'
+        +meHeadHTML(this._prof)+'</div><div class="me-tail"></div></div>';
+      this._div=d; this.getPanes().overlayLayer.appendChild(d); }
+    draw(){ const proj=this.getProjection(); if(!proj||!this._div)return;
+      const pt=proj.fromLatLngToDivPixel(new google.maps.LatLng(this._pos.lat,this._pos.lng));
+      if(!pt)return; this._div.style.left=pt.x+'px'; this._div.style.top=pt.y+'px'; }
+    setPos(pos){ this._pos=pos; this.draw(); }
+    setProfile(prof){ this._prof=prof||{}; if(this._div){ const h=this._div.querySelector('.me-head'); if(h)h.innerHTML=meHeadHTML(this._prof); } }
+    onRemove(){ if(this._div){ this._div.remove(); this._div=null; } } };
+  return _MeOverlayClass;
+}
 function placeMe(){ if(!_map||!_me||_mapFailed)return;
-  const icon={path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3.5};
-  if(!_meMarker)_meMarker=new google.maps.Marker({map:_map,position:_me,icon,zIndex:50,title:'You'});
-  else _meMarker.setPosition(_me);
+  const prof=(_data&&_data.profile)||{};
+  const Cls=meOverlayClass();
+  if(!_meOverlay){ _meOverlay=new Cls(_me,prof); _meOverlay.setMap(_map); }
+  else { _meOverlay.setPos(_me); _meOverlay.setProfile(prof); }
 }
 function locate(){
   if(!navigator.geolocation)return;
@@ -551,7 +593,7 @@ function paintAva(node,p){ if(!node)return; if(p&&p.avatar_url){node.innerHTML='
 function paintGreet(){ const p=(_data&&_data.profile)||{}; const n=greetName(p.full_name);
   const g=el('greetName'); if(g)g.textContent=partOfDay()+(n?', '+n:'');
   const ic=el('greetIcon'); if(ic)ic.textContent=greetGlyph(); }
-function paintTop(){ const p=(_data&&_data.profile)||{}; paintAva(el('avaBtn'),p); paintGreet(); }
+function paintTop(){ const p=(_data&&_data.profile)||{}; paintAva(el('avaBtn'),p); paintGreet(); if(_meOverlay&&_meOverlay.setProfile)_meOverlay.setProfile(p); }
 
 /* ---------- boot ---------- */
 async function boot(){
