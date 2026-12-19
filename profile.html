@@ -12,6 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="member-tokens.css">
+<link rel="stylesheet" href="member-trip.css?v=20261219">
 <style>
   /* Local palette names kept; values now resolve from member-tokens.css
      (the unified member system) so profile/track no longer drift. The
@@ -133,6 +134,7 @@
   </header>
   <main id="main"><div class="center">Loading…</div></main>
 </div>
+<script src="member-trip.js?v=20261219"></script>
 <script>
 const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
 const WA_NUM='27799722798';
@@ -251,10 +253,15 @@ function isUpcoming(t){return CHANGEABLE.includes(t.status)&&t.trip_date>=new Da
 function tripRow(t,i){
   const to=t.dropoff_address||t.airport_code||'';const from=(t.pickup_address||'').split(',')[0];
   const canEdit=isUpcoming(t);
+  const load_=[t.passengers!=null?`${Number(t.passengers)} passenger${Number(t.passengers)===1?'':'s'}`:'',Number(t.luggage)>0?`${Number(t.luggage)} bag${Number(t.luggage)===1?'':'s'}`:''].filter(Boolean);
   return `<div class="trip" id="trip-${i}"><div style="min-width:0;flex:1">
-    <div class="when">${fmt(t.trip_date)}${t.pickup_time?' · '+String(t.pickup_time).slice(0,5):''} ${pill(t.status)}</div>
-    <div class="route">${esc(from)}${to?' → '+esc(String(to).split(',')[0]):''}</div>
-    ${(t.stops||[]).map(st=>`<div class="route" style="font-size:12px;color:#8a8f98">➕ Extra ${st.kind==='pickup'?'pick-up':'drop-off'}: ${esc(String(st.address).split(',')[0])}</div>`).join('')}
+    <button type="button" class="mzt-open" onclick="openTrip(${i})" aria-label="${esc(fmt(t.trip_date)+(t.pickup_time?' at '+String(t.pickup_time).slice(0,5):'')+', '+from+(to?' to '+String(to).split(',')[0]:'')+'. View trip details')}">
+    <span class="when" style="display:block">${fmt(t.trip_date)}${t.pickup_time?' · '+String(t.pickup_time).slice(0,5):''} ${pill(t.status)}</span>
+    <span class="route" style="display:block">${esc(from)}${to?' → '+esc(String(to).split(',')[0]):''}</span>
+    ${(t.stops||[]).map(st=>`<span class="route" style="display:block;font-size:12px;color:#8a8f98">➕ Extra ${st.kind==='pickup'?'pick-up':'drop-off'}: ${esc(String(st.address).split(',')[0])}</span>`).join('')}
+    ${load_.length?`<span class="mzt-chips">${load_.map(esc).join(' · ')}</span>`:''}
+    <span class="mzt-more">Trip details ›</span>
+    </button>
     ${!canEdit&&t.status==='completed'?`<div style="margin-top:8px"><button type="button" onclick="bookAgain(${i})" style="border:1px solid var(--teal);background:#fff;color:var(--teal);font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px">↻ Book again</button></div>`:''}
     ${canEdit?`<div style="margin-top:8px;display:flex;gap:8px">
       <button type="button" onclick="editTrip(${i})" style="border:1px solid var(--teal);background:#fff;color:var(--teal);font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px">✏️ Change</button>
@@ -268,7 +275,16 @@ function tripRow(t,i){
       <button class="btn" style="margin-top:12px" onclick="saveTrip(${i})">Save changes</button>
       <div class="hint" style="text-align:center;margin-top:6px">We'll send your updated confirmation on WhatsApp.</div>
     </div>`:''}
-  </div><div class="fare">${money(t.fare)}</div></div>`;
+  </div>${fareCell(t)}</div>`;
+}
+// What the client actually owes, from the server's client_payment summary (older API: plain fare).
+// A membership-covered trip must not print the insurer-basis fare; a cancelled, unpaid trip owes nothing.
+function fareCell(t){
+  const cp=t.client_payment;
+  if(cp&&cp.state==='covered')return '<div class="fare" style="font-size:12px;font-weight:700;color:var(--teal)">Covered</div>';
+  if(cp&&cp.state==='none')return '<div class="fare"></div>';
+  if(cp&&(cp.state==='paid'||cp.state==='due')&&cp.amount!=null)return `<div class="fare">${money(cp.amount)}</div>`;
+  return `<div class="fare">${money(t.fare)}</div>`;
 }
 async function saveTrip(i){
   const t=(window._data.trips||[])[i]; if(!t) return;
@@ -430,6 +446,7 @@ function render(p,trips,places){
       </div>
       <div style="font-size:12.5px;color:#dff2ef;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((next.pickup_address||'').split(',')[0])} → ${esc(String(next.dropoff_address||next.airport_code||'').split(',')[0])}</div>
       <span style="display:inline-block;background:rgba(255,255,255,.2);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-top:6px">● ${statusLabel(next.status)}</span>
+      <button type="button" class="heroDetails" onclick="openTrip(${nextIdx})" aria-label="View full trip details">Trip details ›</button>
       ${flightChip}
       ${airportCard}
       ${isLive&&next.tracking_token?liveMap:driverCard}
@@ -773,6 +790,18 @@ async function save(){
   if(r.error){alert(r.error);}else{s.style.display='block';setTimeout(()=>s.style.display='none',2500);}
 }
 function show(html){document.getElementById('main').innerHTML=html;}
+// Trip details (member-trip.js): a full itinerary sheet for one trip. If the script
+// failed to load (offline / blocked) the rows simply do nothing — the list, Change
+// and Cancel above keep working exactly as before.
+function openTrip(i){const t=((window._data||{}).trips||[])[i];if(t&&window.MemberTrip)window.MemberTrip.open(t);}
+if(window.MemberTrip)window.MemberTrip.init({
+  call, onChanged:load,
+  getTrips:()=>((window._data||{}).trips||[]),
+  indexOf:id=>((window._data||{}).trips||[]).findIndex(t=>t.id===id),
+  firstName:()=>(((window._data||{}).profile||{}).full_name||'').trim().split(/\s+/)[0]||'',
+  supportPhone:'+'+WA_NUM, supportWa:'https://wa.me/'+WA_NUM,
+  addToCal, shareRide, bookAgain,
+});
 load();
 </script>
 <script>
