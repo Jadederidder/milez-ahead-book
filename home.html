@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#EEF2F7">
+<meta name="theme-color" content="#0C1426">
 <title>Milez Ahead — Home</title>
 <link rel="icon" href="milez-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13,83 +13,97 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden}
-  body{font-family:var(--mz-font-ui);color:var(--mz-ink);background:var(--mz-canvas-cool)}
-  :root{--frame:540px;--chrome-top:calc(14px + env(safe-area-inset-top,0px))}
-  /* ---- app frame (phone-width, centred on desktop preview) ---- */
-  .app{position:fixed;inset:0;max-width:var(--frame);margin:0 auto;overflow:hidden;background:var(--mz-canvas-cool);
-       box-shadow:0 0 0 1px rgba(20,30,50,.04)}
-  #map{position:absolute;inset:0;background:#e9edf2}
-  /* on-brand fallback if Google Maps can't authorise this referrer (localhost /
-     preview domains not on the key allow-list). Keeps the hero looking premium. */
+  body{font-family:var(--mz-font-ui);color:var(--mz-ink);background:#0C1426}
+  :root{--frame:540px;--chrome-top:calc(12px + env(safe-area-inset-top,0px))}
+  .app{position:fixed;inset:0;max-width:var(--frame);margin:0 auto;overflow:hidden;background:#0C1426;
+       box-shadow:0 0 0 1px rgba(20,30,50,.06)}
+  #map{position:absolute;inset:0;background:#2a3340}
+  /* on-brand SATELLITE-style fallback if Google Maps can't authorise this referrer
+     (localhost / preview domains not on the key allow-list). Keeps the hero premium. */
   .map-fb{position:absolute;inset:0;background:
-      radial-gradient(1200px 600px at 70% -10%,#fbfdff,transparent 60%),
-      linear-gradient(160deg,#eef3f8 0%,#e6edf4 55%,#dfe9f1 100%)}
-  .map-fb::before{content:'';position:absolute;inset:0;opacity:.5;background-image:
-      linear-gradient(90deg,rgba(150,170,195,.25) 1.5px,transparent 1.5px),
-      linear-gradient(0deg,rgba(150,170,195,.18) 1.5px,transparent 1.5px);
-      background-size:68px 68px,68px 68px;background-position:-20px 0}
-  .map-fb::after{content:'';position:absolute;left:-10%;right:-10%;top:42%;height:34px;transform:rotate(-7deg);
-      background:linear-gradient(90deg,transparent,rgba(7,201,185,.22),transparent);filter:blur(1px)}
-  .map-fb .pin{position:absolute;left:50%;top:48%;transform:translate(-50%,-100%);width:22px;height:22px;border-radius:50% 50% 50% 0;
-      background:var(--mz-pop);border:3px solid #fff;box-shadow:0 4px 10px rgba(16,34,69,.3);rotate:45deg}
-  /* top scrim so white chrome stays legible over a busy map */
-  .scrim-top{position:absolute;top:0;left:0;right:0;height:160px;pointer-events:none;
-    background:linear-gradient(180deg,rgba(238,242,247,.92),rgba(238,242,247,.0));z-index:5}
-  /* ---- floating chrome ---- */
-  .chrome-ava{position:absolute;top:var(--chrome-top);left:14px;z-index:20;width:46px;height:46px;border-radius:50%;
-    border:2px solid var(--mz-gold);background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);
-    font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;
-    box-shadow:0 2px 6px rgba(16,34,69,.28),0 0 0 4px rgba(255,255,255,.75)}
-  .chrome-ava img{width:100%;height:100%;object-fit:cover}
-  .chrome-right{position:absolute;top:var(--chrome-top);right:14px;z-index:20;display:flex;flex-direction:column;gap:9px}
-  .cbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--mz-line);background:rgba(255,255,255,.96);
-    color:var(--mz-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;
-    box-shadow:0 2px 8px rgba(20,30,50,.12)}
-  .cbtn:active{transform:scale(.95)}
-  .cbtn svg{width:21px;height:21px;stroke:var(--mz-ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .czoom{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid var(--mz-line);
-    background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(20,30,50,.12)}
-  .czoom button{width:44px;height:38px;border:0;background:none;font-size:20px;font-weight:600;color:var(--mz-ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .czoom button:first-child{border-bottom:1px solid var(--mz-line)}
-  .czoom button:active{background:#eef2f7}
-  /* status pill (live) */
-  .statuspill{position:absolute;top:var(--chrome-top);left:50%;transform:translateX(-50%);z-index:19;
-    display:none;align-items:center;gap:9px;background:var(--mz-ink);color:#fff;border-radius:999px;
-    padding:9px 15px 9px 12px;box-shadow:0 6px 20px rgba(16,34,69,.3);max-width:70%}
-  .statuspill .dot{width:9px;height:9px;border-radius:50%;background:var(--mz-pop);flex:none;box-shadow:0 0 0 0 rgba(7,201,185,.6);animation:pulse 1.8s ease-out infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(7,201,185,.55)}70%{box-shadow:0 0 0 10px rgba(7,201,185,0)}100%{box-shadow:0 0 0 0 rgba(7,201,185,0)}}
-  .statuspill b{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .statuspill .eta{font-family:var(--mz-font-data);font-size:13px;color:#cfe9e6;white-space:nowrap}
-  /* ---- bottom sheet ---- */
-  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:30;max-width:var(--frame);margin:0 auto;
-    background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -10px 34px rgba(16,34,69,.16);
-    padding:8px 18px calc(84px + env(safe-area-inset-bottom,0px));transition:transform .34s cubic-bezier(.22,.61,.36,1)}
-  .grab{width:40px;height:5px;border-radius:999px;background:#d7dde6;margin:4px auto 12px}
-  .eyebrow{font-family:var(--mz-font-data);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mz-muted)}
-  /* idle: where-to */
-  .whereto{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
-    background:#fff;border:1.5px solid var(--mz-line);border-radius:16px;padding:15px 16px;margin:2px 0 13px;
-    box-shadow:0 6px 18px rgba(20,30,50,.07);font:inherit;color:var(--mz-ink)}
-  .whereto .mag{width:22px;height:22px;flex:none;stroke:var(--mz-pop-ink);stroke-width:2.4;fill:none}
-  .whereto .wt-lead{display:block;font-weight:800;font-size:17px}
-  .whereto .wt-sub{display:block;font-size:12.5px;color:var(--mz-muted);margin-top:2px;line-height:1.3}
-  .whereto .wt-go{margin-left:auto;background:var(--mz-pop-grad);color:var(--mz-pop-ink);border-radius:999px;font-weight:800;font-size:13px;padding:8px 14px}
-  .chips{display:flex;gap:9px;overflow-x:auto;padding:1px 0 3px;margin-bottom:4px;-ms-overflow-style:none;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{flex:none;display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--mz-line);
-    border-radius:999px;padding:9px 14px;font-weight:700;font-size:13.5px;color:var(--mz-ink);cursor:pointer;box-shadow:0 1px 2px rgba(20,30,50,.05)}
-  .chip svg{width:15px;height:15px;stroke:var(--mz-teal);stroke-width:2;fill:none}
-  .chip:active{background:#f4f7fb}
-  .nextstrip{display:flex;align-items:center;gap:11px;margin-top:13px;padding:12px 14px;border-radius:14px;
-    background:linear-gradient(120deg,#f3f7fb,#eef2f7);border:1px solid var(--mz-line);cursor:pointer}
-  .nextstrip .ns-ic{width:34px;height:34px;flex:none;border-radius:10px;background:var(--mz-ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
-  .nextstrip .ns-l{font-family:var(--mz-font-data);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mz-muted)}
-  .nextstrip .ns-v{font-weight:700;font-size:14px;margin-top:1px}
-  .nextstrip .ns-go{margin-left:auto;color:var(--mz-muted);font-size:20px}
-  /* live: driver card */
-  .drv{display:flex;align-items:center;gap:13px;margin:4px 0 14px}
-  .drv-av{width:58px;height:58px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,#1b3566,#0e2547);
-    color:var(--mz-ivory);font-weight:800;font-size:21px;display:flex;align-items:center;justify-content:center;border:2px solid var(--mz-gold)}
+      radial-gradient(520px 380px at 20% 16%,#7a8670,transparent 62%),
+      radial-gradient(500px 440px at 84% 74%,#5c6a58,transparent 62%),
+      radial-gradient(640px 520px at 62% 40%,#848f78,transparent 66%),
+      radial-gradient(360px 300px at 38% 82%,#6e7a64,transparent 60%),
+      linear-gradient(158deg,#6d7a62 0%,#59654f 60%,#4d5846 100%)}
+  .map-fb::before{content:'';position:absolute;inset:0;opacity:.42;background-image:
+      linear-gradient(90deg,rgba(236,240,230,.5) 2px,transparent 2px),
+      linear-gradient(0deg,rgba(236,240,230,.32) 2px,transparent 2px);
+      background-size:74px 74px,74px 74px;background-position:-24px 0}
+  .map-fb::after{content:'';position:absolute;left:-12%;right:-12%;top:46%;height:30px;transform:rotate(-8deg);
+      background:linear-gradient(90deg,transparent,rgba(7,201,185,.5),transparent);filter:blur(.5px);
+      box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+  .map-fb .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%) rotate(45deg);width:24px;height:24px;
+      border-radius:50% 50% 50% 0;background:var(--mz-pop);border:3px solid #fff;box-shadow:0 6px 14px rgba(8,14,30,.5)}
+  /* slim top scrim for the phone status bar over bright imagery */
+  .scrim-top{position:absolute;top:0;left:0;right:0;height:92px;pointer-events:none;z-index:5;
+    background:linear-gradient(180deg,rgba(8,14,30,.42),rgba(8,14,30,0))}
+
+  /* ---------- floating header card (frosted dark, legible over satellite) ---------- */
+  .hcard{position:absolute;top:var(--chrome-top);left:12px;right:12px;z-index:20;display:flex;align-items:center;gap:11px;
+    background:linear-gradient(135deg,rgba(14,24,46,.74),rgba(10,18,36,.6));
+    backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15);
+    border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:10px 12px;box-shadow:0 10px 30px rgba(6,12,26,.34)}
+  .hcard .ava{width:44px;height:44px;border-radius:50%;flex:none;border:2px solid var(--mz-gold);overflow:hidden;cursor:pointer;
+    background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);font-weight:800;font-size:16px;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(6,12,26,.4)}
+  .hcard .ava img{width:100%;height:100%;object-fit:cover}
+  .h-greet{min-width:0;flex:1}
+  .h-eyebrow{font-family:var(--mz-font-data);font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:rgba(214,223,236,.7)}
+  .h-name{color:#fff;font-weight:800;font-size:16.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .h-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+  .mpill{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(195,145,47,.65);color:var(--mz-ivory);
+    border-radius:999px;padding:3px 9px;font-size:10px;font-weight:800;letter-spacing:.03em;white-space:nowrap}
+  .mpill .gdot{width:5px;height:5px;border-radius:50%;background:var(--mz-gold)}
+  .bell{position:relative;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.1);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .bell svg{width:17px;height:17px;stroke:#fff;stroke-width:2;fill:none}
+  .bell .unread{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--mz-pop);border:1.5px solid #12223f}
+
+  /* preview toggle (prototype only) */
+  .pvw{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--chrome-top) + 98px);z-index:18;
+    display:inline-flex;gap:3px;background:rgba(10,18,36,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);
+    border-radius:999px;padding:4px;box-shadow:0 6px 18px rgba(6,12,26,.4)}
+  .pvw button{border:0;background:none;color:#aeb8c8;font:inherit;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;cursor:pointer}
+  .pvw button.on{background:var(--mz-pop);color:var(--mz-pop-ink)}
+  .pvw .tag{color:#8793a6;font-size:9px;font-weight:700;align-self:center;padding:0 6px 0 4px;letter-spacing:.1em;text-transform:uppercase}
+
+  /* status pills under the header (dismissible, floating over map) */
+  .pillrow{position:absolute;left:12px;right:12px;top:calc(var(--chrome-top) + 140px);z-index:17;
+    display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none}
+  .spill{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;max-width:100%;
+    border-radius:999px;padding:9px 12px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(6,12,26,.3)}
+  .spill .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spill .x{margin-left:2px;opacity:.6;font-size:15px;cursor:pointer;flex:none}
+  .spill.live{background:var(--mz-ink);color:#fff}
+  .spill.live .dot{width:9px;height:9px;border-radius:50%;background:var(--mz-pop);flex:none;animation:pulse 1.8s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(7,201,185,.55)}70%{box-shadow:0 0 0 9px rgba(7,201,185,0)}100%{box-shadow:0 0 0 0 rgba(7,201,185,0)}}
+  .spill.live .eta{font-family:var(--mz-font-data);font-size:12.5px;color:#cfe9e6;flex:none}
+  .spill.next{background:rgba(255,255,255,.96);color:var(--mz-ink);border:1px solid rgba(195,145,47,.4);cursor:pointer}
+  .spill.next .ic{color:var(--mz-gold);flex:none;font-size:13px}
+  .spill.next .when{font-family:var(--mz-font-data);font-size:11px;color:var(--mz-muted);letter-spacing:.04em}
+
+  /* right-side floating buttons (two only, like the references) */
+  .side{position:absolute;right:14px;top:50%;transform:translateY(-40%);z-index:16;display:flex;flex-direction:column;gap:11px}
+  .sbtn{width:46px;height:46px;border-radius:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 16px rgba(6,12,26,.3)}
+  .sbtn:active{transform:scale(.95)}
+  .sbtn svg{width:21px;height:21px;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .sbtn.layers{background:linear-gradient(150deg,#1b3566,#0e2547);border:1px solid rgba(255,255,255,.12)}
+  .sbtn.layers svg{stroke:#fff}
+  .sbtn.recenter{background:rgba(255,255,255,.97);border:1px solid var(--mz-line)}
+  .sbtn.recenter svg{stroke:var(--mz-ink)}
+
+  /* ---------- bottom stack: contextual sheet (live) + persistent action bar ---------- */
+  .bottomstack{position:absolute;left:12px;right:12px;bottom:calc(11px + env(safe-area-inset-bottom,0px));z-index:30;
+    display:flex;flex-direction:column;gap:10px}
+  .sheet{display:none;background:#fff;border-radius:22px;border:1px solid var(--mz-line);
+    box-shadow:0 12px 34px rgba(6,12,26,.3);padding:15px 16px 14px}
+  .sheet.on{display:block}
+  /* live driver card */
+  .drv{display:flex;align-items:center;gap:13px}
+  .drv-av{width:56px;height:56px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,#1b3566,#0e2547);
+    color:var(--mz-ivory);font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;border:2px solid var(--mz-gold)}
   .drv-av img{width:100%;height:100%;object-fit:cover}
   .drv-name{font-weight:800;font-size:18px;line-height:1.15}
   .drv-meta{font-size:13px;color:var(--mz-muted);margin-top:2px}
@@ -97,27 +111,23 @@
     background:#eef2f7;border:1px solid var(--mz-line);border-radius:7px;padding:2px 7px;display:inline-block;margin-top:6px}
   .stars{color:var(--mz-gold);font-size:13px;letter-spacing:1px}
   .drv-rate{font-size:12.5px;color:var(--mz-muted);margin-top:4px}
-  .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
-  .act{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px;font-weight:800;font-size:14.5px;cursor:pointer;text-decoration:none;border:0;font-family:inherit}
-  .act.call{background:var(--mz-pop-grad);color:var(--mz-pop-ink)}
-  .act.share{background:#fff;border:1.5px solid var(--mz-line);color:var(--mz-ink)}
-  .act svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}
-  .drawer{margin-top:14px;border-top:1px solid var(--mz-line);padding-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
-  .dact{background:#f6f8fb;border:1px solid var(--mz-line);border-radius:12px;padding:11px 6px;text-align:center;font-weight:700;font-size:12.5px;color:var(--mz-ink);cursor:pointer}
-  .dact svg{width:17px;height:17px;display:block;margin:0 auto 5px;stroke:var(--mz-ink);stroke-width:2;fill:none}
-  .dact:active{background:#eef2f7}
-  /* ---- bottom nav ---- */
-  .navbar{position:absolute;left:0;right:0;bottom:0;z-index:40;max-width:var(--frame);margin:0 auto;
-    height:calc(64px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);backdrop-filter:blur(8px);
-    border-top:1px solid var(--mz-line);display:flex;align-items:center;justify-content:space-around;
-    padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -6px 22px rgba(20,30,50,.08)}
-  .nbtn{flex:1;background:none;border:0;cursor:pointer;color:var(--mz-muted);font:inherit;font-size:10.5px;font-weight:700;
-    display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
-  .nbtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none}
-  .nbtn.on{color:var(--mz-pop-ink)}
-  .nbtn.on svg{stroke:var(--mz-teal)}
-  /* ---- menu / sheets (modal) ---- */
-  .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(16,26,48,.42)}
+  .drv-eyebrow{font-family:var(--mz-font-data);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--mz-teal);margin-bottom:9px}
+  /* action bar */
+  .abar{background:rgba(255,255,255,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border:1px solid var(--mz-line);border-radius:22px;box-shadow:0 12px 34px rgba(6,12,26,.26);padding:11px 12px;
+    display:flex;flex-direction:column;gap:10px}
+  .primary{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:16px;text-decoration:none;
+    padding:15px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;background:var(--mz-pop-grad);color:var(--mz-pop-ink)}
+  .primary:active{transform:translateY(1px)}
+  .primary svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.4;fill:none}
+  .quick{display:flex;justify-content:space-around;gap:4px}
+  .qa{flex:1;background:none;border:0;cursor:pointer;color:var(--mz-muted);font:inherit;font-size:10.5px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0}
+  .qa svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;fill:none}
+  .qa:active{color:var(--mz-teal)}
+
+  /* ---------- menu / sheets (modal) ---------- */
+  .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(10,18,36,.5)}
   .modal.on{display:flex}
   .mdlg{width:100%;max-width:var(--frame);background:#fff;border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom,0px));
     transform:translateY(16px);animation:rise .28s ease-out forwards}
@@ -135,16 +145,10 @@
   .mitem.danger{color:#c0392b}.mitem.danger svg{stroke:#c0392b}
   .mitem .chev{margin-left:auto;color:#c3c9d2;font-size:18px}
   .mclose{display:block;width:100%;margin-top:10px;background:#f6f8fb;border:1px solid var(--mz-line);border-radius:14px;padding:13px;font-weight:800;font-size:14px;color:var(--mz-ink);cursor:pointer}
-  /* preview toggle (prototype only) */
-  .pvw{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--chrome-top) + 58px);z-index:18;
-    display:inline-flex;gap:3px;background:rgba(16,26,48,.9);border-radius:999px;padding:4px;box-shadow:0 4px 14px rgba(16,26,48,.3)}
-  .pvw button{border:0;background:none;color:#aeb8c8;font:inherit;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;cursor:pointer}
-  .pvw button.on{background:var(--mz-pop);color:var(--mz-pop-ink)}
-  .pvw .tag{color:#6b7686;font-size:9px;font-weight:700;align-self:center;padding:0 6px 0 4px;letter-spacing:.1em;text-transform:uppercase}
-  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;z-index:200;background:var(--mz-ink);color:#fff;
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:200;background:var(--mz-ink);color:#fff;
     padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86%;text-align:center}
   .toast.on{opacity:1}
-  @media (max-width:360px){.drawer{grid-template-columns:1fr 1fr 1fr}}
 </style>
 </head>
 <body>
@@ -152,30 +156,45 @@
   <div id="map"></div>
   <div class="scrim-top"></div>
 
-  <button class="chrome-ava" id="avaBtn" aria-label="Your account" onclick="openMenu()"></button>
-  <div class="chrome-right">
-    <button class="cbtn" id="recenter" aria-label="Recentre" onclick="recenter()">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-    </button>
-    <div class="czoom"><button aria-label="Zoom in" onclick="zoom(1)">+</button><button aria-label="Zoom out" onclick="zoom(-1)">−</button></div>
+  <!-- floating header card -->
+  <div class="hcard">
+    <button class="ava" id="avaBtn" aria-label="Your account" onclick="openMenu()"></button>
+    <div class="h-greet">
+      <div class="h-eyebrow" id="hEyebrow">Good afternoon</div>
+      <div class="h-name" id="hName">Welcome back</div>
+    </div>
+    <div class="h-right">
+      <span class="mpill"><span class="gdot"></span>Milez · Member</span>
+      <button class="bell" aria-label="Notifications" onclick="notif()"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="unread"></span></button>
+    </div>
   </div>
 
-  <div class="statuspill" id="statusPill"><span class="dot"></span><b id="spName">Your driver</b><span class="eta" id="spEta"></span></div>
-
-  <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
-
+  <!-- preview toggle (prototype only) -->
   <div class="pvw" id="pvw"><span class="tag">Preview</span>
     <button id="pvw-idle" class="on" onclick="setState('idle')">Idle</button>
     <button id="pvw-live" onclick="setState('live')">Trip live</button>
   </div>
 
-  <nav class="navbar">
-    <button class="nbtn on"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9h14v-9"/></svg>Home</button>
-    <button class="nbtn" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/></svg>Trips</button>
-    <button class="nbtn" onclick="goHub('statement')"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M9.5 12h5M9.5 15.5h5"/></svg>Statement</button>
-    <button class="nbtn" onclick="goHub('details')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/></svg>Account</button>
-  </nav>
+  <!-- status pills -->
+  <div class="pillrow" id="pillRow"></div>
 
+  <!-- right-side buttons (two) -->
+  <div class="side">
+    <button class="sbtn layers" aria-label="Map style" onclick="toggleLayers()">
+      <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg>
+    </button>
+    <button class="sbtn recenter" aria-label="Recentre" onclick="recenter()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
+  </div>
+
+  <!-- bottom stack: contextual sheet (live) + persistent action bar -->
+  <div class="bottomstack">
+    <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+    <div class="abar"><div id="barPrimary"></div><div class="quick" id="barQuick"></div></div>
+  </div>
+
+  <!-- account menu -->
   <div class="modal" id="menu"><div class="mdlg">
     <div class="menu-head">
       <div class="menu-av" id="menuAv"></div>
@@ -199,14 +218,16 @@ const TRACK='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
 const WA='https://wa.me/27799722798';
 const CALL='+27799722798';
-const SA_CENTER={lat:-26.14,lng:28.04}; // Jozi fallback
+const SA_CENTER={lat:-26.14,lng:28.04};
 const Q=new URLSearchParams(location.search);
 const TOKEN=Q.get('s')||new URLSearchParams(location.hash.slice(1)).get('s')||'';
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id);
-let _map,_ready,_me,_meMarker,_drvMarker,_dir,_ds,_state='idle',_data=null,_live=null,_timer,_lastDrv=null;
+let _map,_ready,_me,_meMarker,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
+    _mapType='hybrid',_state='idle',_data=null,_live=null,_timer,_lastDrv=null,_nextDismissed=false;
 
 function toast(m){const t=el('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
+function notif(){ toast('You’re all up to date — no new notifications'); }
 
 /* ---------- data ---------- */
 async function call(payload){
@@ -215,7 +236,13 @@ async function call(payload){
 }
 function firstName(full){if(!full)return '';const p=full.trim().split(/\s+/).filter(w=>!/^(mr|mrs|ms|dr|prof|mnr|me|dr\.)$/i.test(w)&&w.length>1);return (p[p.length-1]||full).replace(/[^A-Za-z\-'].*$/,'')||full;}
 function initials(full){if(!full)return 'M';const p=full.trim().split(/\s+/).filter(w=>!/^(mr|mrs|ms|dr|prof|mnr|me)$/i.test(w));return (p[p.length-1]||full).slice(0,1).toUpperCase();}
-const CHANGEABLE=['captured','awaiting_driver','driver_assigned','driver_confirmed','enroute','arrived'];
+function givenName(full){ return full?full.trim().split(/\s+/)[0]:''; }
+function formalName(full){ if(!full)return ''; const parts=full.trim().split(/\s+/);
+  const titles=['mr','mrs','ms','miss','dr','prof','mnr','me'];
+  const t=parts.find(p=>titles.includes(p.toLowerCase().replace(/\./g,'')));
+  const sur=parts[parts.length-1];
+  if(t&&sur&&sur.toLowerCase()!==t.toLowerCase().replace(/\./g,'')) return t.charAt(0).toUpperCase()+t.slice(1).replace(/\./g,'')+' '+sur;
+  return firstName(full); }
 function upcoming(t){ if(!t||!t.trip_date)return false; if(['completed','cancelled','no_show'].includes(t.status))return false;
   const d=new Date((t.trip_date)+'T'+((t.pickup_time||'23:59')).slice(0,5)+':00+02:00'); return d.getTime()>Date.now()-3*3600e3; }
 function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
@@ -223,32 +250,33 @@ function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
 function isToday(t){ if(!t)return false; const d=new Date(); const s=d.toISOString().slice(0,10); return t.trip_date===s; }
 function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
 
-/* ---------- map ---------- */
+/* ---------- map (satellite default) ---------- */
 let _mapFailed=false;
 window.gm_authFailure=function(){ mapFallback(); };
 function mapFallback(){ if(_mapFailed)return; _mapFailed=true; const m=el('map'); if(m){m.innerHTML='<div class="map-fb"><span class="pin"></span></div>';} }
 function loadMaps(){ if(!MAPS_KEY){mapFallback();return;} const s=document.createElement('script');s.async=true;
   s.src='https://maps.googleapis.com/maps/api/js?key='+MAPS_KEY;s.onload=()=>{_ready=true;initMap();};s.onerror=mapFallback;document.head.appendChild(s);
   setTimeout(()=>{ if(!_ready)mapFallback(); },6000); }
-function mapStyle(){ return [
+/* clean light style, used only when the member toggles off satellite */
+function roadStyle(){ return [
   {featureType:'poi',stylers:[{visibility:'off'}]},
   {featureType:'transit',stylers:[{visibility:'off'}]},
   {featureType:'road',elementType:'labels.icon',stylers:[{visibility:'off'}]},
   {featureType:'water',stylers:[{color:'#d9e6f2'}]},
   {featureType:'landscape',stylers:[{color:'#f3f5f8'}]},
-  {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#ffffff'}]},
 ]; }
 function initMap(){
   if(!_ready)return;
   _map=new google.maps.Map(el('map'),{center:_me||SA_CENTER,zoom:_me?15:11,disableDefaultUI:true,gestureHandling:'greedy',
-    clickableIcons:false,styles:mapStyle()});
-  _dir=new google.maps.DirectionsRenderer({map:_map,suppressMarkers:true,preserveViewport:true,
-    polylineOptions:{strokeColor:'#07C9B9',strokeWeight:6,strokeOpacity:.95}});
+    clickableIcons:false,mapTypeId:'hybrid',tilt:0,backgroundColor:'#2a3340'});
   placeMe();
   if(_state==='live')drawLive(_live,true);
 }
+function toggleLayers(){ if(!_map)return; _mapType=_mapType==='hybrid'?'roadmap':'hybrid';
+  _map.setMapTypeId(_mapType); _map.setOptions({styles:_mapType==='roadmap'?roadStyle():null});
+  toast(_mapType==='hybrid'?'Satellite view':'Map view'); }
 function placeMe(){ if(!_map||!_me)return;
-  const icon={path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3};
+  const icon={path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3.5};
   if(!_meMarker)_meMarker=new google.maps.Marker({map:_map,position:_me,icon,zIndex:50,title:'You'});
   else _meMarker.setPosition(_me);
 }
@@ -260,31 +288,46 @@ function locate(){
 function recenter(){ if(!_map)return;
   if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){_map.panTo({lat:_live.driver.lat,lng:_live.driver.lng});_map.setZoom(14);}
   else if(_me){_map.panTo(_me);_map.setZoom(15);} else locate(); }
-function zoom(d){ if(_map)_map.setZoom(_map.getZoom()+d); }
 
-/* live map: driver marker + route (reuses the track model: move marker every poll,
-   only re-request directions when the driver moved materially — Directions is paid). */
+/* route with a white casing so the teal line reads over satellite imagery */
+function setRoute(path){
+  if(_routeCasing){_routeCasing.setMap(null);_routeCasing=null;}
+  if(_routeLine){_routeLine.setMap(null);_routeLine=null;}
+  if(!path||!path.length||!_map)return;
+  _routeCasing=new google.maps.Polyline({path,map:_map,strokeColor:'#ffffff',strokeOpacity:.92,strokeWeight:9,zIndex:60});
+  _routeLine=new google.maps.Polyline({path,map:_map,strokeColor:'#07C9B9',strokeOpacity:1,strokeWeight:5,zIndex:61});
+}
+function clearRoute(){ setRoute(null);
+  if(_drvMarker){_drvMarker.setMap(null);_drvMarker=null;} if(_drvHalo){_drvHalo.setMap(null);_drvHalo=null;}
+  if(_pickupMarker){_pickupMarker.setMap(null);_pickupMarker=null;} _lastDrv=null; }
 function hav(a,b){ if(!a||!b)return 1e9; const R=6371e3,r=x=>x*Math.PI/180;
   const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
   const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
   return 2*R*Math.asin(Math.sqrt(s)); }
 function drawLive(d,fit){
   if(!_map||!d)return;
-  const drv=d.driver||{};
+  const drv=d.driver||{}; const dest=d.route&&d.route.pickup;
+  if(dest){ // pickup pin (gold teardrop, white ring)
+    const pinIcon={path:'M 0,-1 C .55,-1 1,-.55 1,0 1,.55 .55,1 0,1 -.55,1 -1,.55 -1,0 -1,-.55 -.55,-1 0,-1 z',scale:8,
+      fillColor:'#C3912F',fillOpacity:1,strokeColor:'#fff',strokeWeight:3};
+    if(!_pickupMarker)_pickupMarker=new google.maps.Marker({map:_map,position:dest,icon:pinIcon,zIndex:70,title:'Pickup'});
+    else _pickupMarker.setPosition(dest);
+  }
   if(drv.lat!=null&&drv.lng!=null){
     const pos={lat:drv.lat,lng:drv.lng};
-    const icon={path:'M 0,-1 C .55,-1 1,-.55 1,0 1,.55 .55,1 0,1 -.55,1 -1,.55 -1,0 -1,-.55 -.55,-1 0,-1 z',scale:11,
-      fillColor:'#07C9B9',fillOpacity:1,strokeColor:'#06352F',strokeWeight:2.5};
-    if(!_drvMarker)_drvMarker=new google.maps.Marker({map:_map,position:pos,icon,zIndex:99,title:drv.name||'Your driver'});
+    const halo={path:google.maps.SymbolPath.CIRCLE,scale:15,fillColor:'#07C9B9',fillOpacity:.22,strokeWeight:0};
+    const car={path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#0F8E86',fillOpacity:1,strokeColor:'#fff',strokeWeight:3.5};
+    if(!_drvHalo)_drvHalo=new google.maps.Marker({map:_map,position:pos,icon:halo,zIndex:98});
+    else _drvHalo.setPosition(pos);
+    if(!_drvMarker)_drvMarker=new google.maps.Marker({map:_map,position:pos,icon:car,zIndex:99,title:drv.name||'Your driver'});
     else _drvMarker.setPosition(pos);
     const moved=!_lastDrv||hav(_lastDrv,pos)>150;
-    const dest=d.route&&d.route.pickup;
     if(moved&&dest){ _lastDrv=pos;
       if(!_ds)_ds=new google.maps.DirectionsService();
-      _ds.route({origin:pos,destination:dest,travelMode:'DRIVING'},(res,s)=>{ if(s==='OK'){_dir.setDirections(res);} });
+      _ds.route({origin:pos,destination:dest,travelMode:'DRIVING'},(res,s)=>{ if(s==='OK'&&res.routes[0])setRoute(res.routes[0].overview_path); });
     }
-    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); _map.fitBounds(b,{top:120,bottom:300,left:60,right:60}); }
-  } else if(d.route&&d.route.pickup&&fit){ _map.panTo(d.route.pickup); _map.setZoom(14); }
+    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); _map.fitBounds(b,{top:150,bottom:320,left:60,right:60}); }
+  } else if(dest&&fit){ _map.panTo(dest); _map.setZoom(14); }
 }
 
 /* ---------- live feed ---------- */
@@ -293,35 +336,65 @@ async function pollLive(tok){
   try{const r=await fetch(TRACK+'?token='+encodeURIComponent(tok));const d=await r.json();
     if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live);} }catch(_){ }
 }
-function normLive(d){ // map the track fn shape → the sheet's shape
+function normLive(d){
   const dv=d.driver||{};
   return { driver:{ name:dv.name, phone:dv.phone, photo:dv.photo, reg:dv.reg,
       vehicle:dv.vehicleDesc||dv.vehicle, rating:dv.rating, ratingCount:dv.ratingCount, lat:dv.lat, lng:dv.lng, live:dv.live },
     route:d.route||{}, eta:d.eta, status:d.statusLabel||'', cancelled:d.cancelled };
 }
 
-/* ---------- sheet rendering ---------- */
-function paintIdle(){
-  const p=(_data&&_data.profile)||{};
+/* ---------- pills ---------- */
+function whenShort(t){ const d=new Date(t.trip_date+'T'+((t.pickup_time||'12:00')).slice(0,5)+':00+02:00');
+  const today=new Date();
+  const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
+  if(d.toDateString()===today.toDateString())return 'Today '+hh+':'+mm;
+  if(d.toDateString()===new Date(Date.now()+864e5).toDateString())return 'Tomorrow '+hh+':'+mm;
+  return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})+' '+hh+':'+mm; }
+function destLabel(t){ if(t.airport_code)return (t.direction==='to_airport'?'To ':'From ')+t.airport_code+' airport';
+  const a=t.dropoff_address||t.pickup_address||'Your trip'; return a.split(',')[0]; }
+function renderPills(){
+  const row=el('pillRow'); row.innerHTML='';
+  if(_state==='live'){
+    const dv=(_live&&_live.driver)||{};
+    const nm=givenName(dv.name)||'Your driver';
+    const eta=(_live&&_live.eta)?_live.eta:(dv.live?'on the way':'');
+    row.innerHTML=`<div class="spill live"><span class="dot"></span><span class="lbl">${esc(nm)}</span>${eta?`<span class="eta">· ${esc(eta)}</span>`:''}</div>`;
+    return;
+  }
   const nx=_data?pickNext(_data.trips):null;
-  const strip = nx ? `<div class="nextstrip" onclick="goHub('trips')">
-      <div class="ns-ic">🚘</div>
-      <div><div class="ns-l">Next trip · ${esc(whenShort(nx))}</div><div class="ns-v">${esc(destLabel(nx))}</div></div>
-      <div class="ns-go">›</div></div>` : '';
-  el('sheetBody').innerHTML = `
-    <div class="eyebrow" style="margin:0 2px 8px">${esc(greeting(p))}</div>
-    <button class="whereto" onclick="goBook()">
-      <svg class="mag" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-      <span><span class="wt-lead">Where to?</span><span class="wt-sub">Book a chauffeur — we'll take it from here</span></span>
-      <span class="wt-go">Book</span>
-    </button>
-    <div class="chips">
-      <button class="chip" onclick="goBook('home')"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5 10v9h14v-9"/></svg>Home</button>
-      <button class="chip" onclick="goBook('airport')"><svg viewBox="0 0 24 24"><path d="M2 16l20-7-7 20-3-8-10-5Z"/></svg>Airport</button>
-      <button class="chip" onclick="goHub('places')"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.3A6.5 6.5 0 0 1 18.5 10.7C18.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Saved places</button>
-    </div>
-    ${strip}`;
+  if(nx&&!_nextDismissed){
+    row.innerHTML=`<div class="spill next" onclick="goHub('trips')">
+      <span class="ic">◆</span><span class="when">${esc(whenShort(nx))}</span>
+      <span class="lbl">→ ${esc(destLabel(nx))}</span>
+      <span class="x" onclick="event.stopPropagation();dismissNext()">×</span></div>`;
+  }
 }
+function dismissNext(){ _nextDismissed=true; renderPills(); }
+
+/* ---------- action bar ---------- */
+function qaBtn(label,svg,fn){ return `<button class="qa" onclick="${fn}"><svg viewBox="0 0 24 24">${svg}</svg>${label}</button>`; }
+const IC={trips:'<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/>',
+  statement:'<path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M9.5 12h5M9.5 15.5h5"/>',
+  gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11M12 9S9 4.5 7 6.5 10 9 12 9ZM12 9s3-4.5 5-2.5S14 9 12 9Z"/>',
+  help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.4 2.4 0 0 1 4.6.9c0 1.6-2.2 2-2.2 3.3M12 17h.01"/>',
+  share:'<circle cx="18" cy="5" r="2.3"/><circle cx="6" cy="12" r="2.3"/><circle cx="18" cy="19" r="2.3"/><path d="M8 11 16 6.2M8 13 16 17.8"/>',
+  change:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
+  details:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8h.01M11 12h1v4h1"/>'};
+function renderBar(){
+  const P=el('barPrimary'), QK=el('barQuick');
+  if(_state==='live'){
+    const dv=(_live&&_live.driver)||{};
+    P.innerHTML=`<a class="primary call" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
+    QK.innerHTML=qaBtn('Share',IC.share,'shareTrip()')+qaBtn('Change',IC.change,"goHub('trips')")
+      +qaBtn('Details',IC.details,"goHub('trips')")+qaBtn('Help',IC.help,'openMenu()');
+  }else{
+    P.innerHTML=`<button class="primary book" onclick="goBook()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>Where to?</button>`;
+    QK.innerHTML=qaBtn('Trips',IC.trips,"goHub('trips')")+qaBtn('Statement',IC.statement,"goHub('statement')")
+      +qaBtn('Gift',IC.gift,'goGift()')+qaBtn('Help',IC.help,'openMenu()');
+  }
+}
+
+/* ---------- live driver sheet ---------- */
 function paintLiveSheet(d){
   d=d||_live; if(!d){return;}
   const dv=d.driver||{};
@@ -330,7 +403,7 @@ function paintLiveSheet(d){
   const rate=dv.rating?`<div class="drv-rate"><span class="stars">${'★'.repeat(Math.round(dv.rating))}${'☆'.repeat(5-Math.round(dv.rating))}</span> ${dv.rating.toFixed(1)}${dv.ratingCount?` · ${dv.ratingCount} trips`:''}</div>`
     :`<div class="drv-rate" style="color:var(--mz-teal);font-weight:700">✓ Verified Milez driver</div>`;
   el('sheetBody').innerHTML = `
-    <div class="eyebrow" style="margin:0 2px 2px">${esc(d.status||'Your driver is on the way')}</div>
+    <div class="drv-eyebrow">${esc(d.status||(dv.name?givenName(dv.name)+' is on the way to you':'Your driver is on the way'))}</div>
     <div class="drv">
       <div class="drv-av">${av}</div>
       <div style="min-width:0">
@@ -339,52 +412,36 @@ function paintLiveSheet(d){
         ${dv.reg?`<span class="drv-plate">${esc(dv.reg)}</span>`:''}
         ${rate}
       </div>
-    </div>
-    <div class="acts">
-      <a class="act call" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call</a>
-      <button class="act share" onclick="shareTrip()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8 15.8 6.2M8.2 13.2 15.8 17.8"/></svg>Share</button>
-    </div>
-    <div class="drawer">
-      <button class="dact" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/></svg>Change</button>
-      <button class="dact" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancel</button>
-      <button class="dact" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><path d="M12 8h.01M11 12h1v4h1"/><circle cx="12" cy="12" r="8.5"/></svg>Details</button>
     </div>`;
-  // status pill
-  const pill=el('statusPill'); pill.style.display='flex';
-  el('spName').textContent=(dv.name?dv.name.split(/\s+/)[0]:'Your driver');
-  el('spEta').textContent=d.eta?('· '+d.eta):(dv.live?'· on the way':'');
+  el('sheet').classList.add('on');
 }
-function whenShort(t){ const d=new Date(t.trip_date+'T'+((t.pickup_time||'12:00')).slice(0,5)+':00+02:00');
-  const today=new Date(),tm=new Date(Date.now()+864e5);
-  const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
-  if(d.toDateString()===today.toDateString())return 'Today '+hh+':'+mm;
-  if(d.toDateString()===tm.toDateString())return 'Tomorrow '+hh+':'+mm;
-  return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})+' '+hh+':'+mm; }
-function destLabel(t){ if(t.airport_code)return (t.direction==='to_airport'?'To ':'From ')+t.airport_code+' airport';
-  const a=t.dropoff_address||t.pickup_address||'Your trip'; return a.split(',')[0]; }
-function greeting(p){ const n=firstName(p.full_name); const h=new Date().getHours();
-  const g=h<12?'Good morning':h<18?'Good afternoon':'Good evening'; return n?`${g}, ${n}`:'Welcome back'; }
+
+function greetWord(){ const h=new Date().getHours(); return h<12?'Good morning':h<18?'Good afternoon':'Good evening'; }
+function paintHeader(){ const p=(_data&&_data.profile)||{};
+  el('hEyebrow').textContent=greetWord();
+  el('hName').textContent=formalName(p.full_name)||'Welcome back';
+  paintAva(el('avaBtn'),p); }
 
 /* ---------- state ---------- */
 function setState(s){
   _state=s;
   el('pvw-idle').classList.toggle('on',s==='idle');
   el('pvw-live').classList.toggle('on',s==='live');
+  if(s==='live'&&!_live)_live=DEMO_LIVE;
+  renderBar(); renderPills();
   if(s==='live'){
-    if(!_live)_live=DEMO_LIVE;
+    el('sheet').classList.add('on');
     paintLiveSheet(_live);
-    if(_ready){drawLive(_live,true);}
+    if(_ready)drawLive(_live,true);
     if(_livePoll())startPoll();
   }else{
-    el('statusPill').style.display='none';
     stopPoll();
-    paintIdle();
+    el('sheet').classList.remove('on');
+    if(_ready)clearRoute();
     if(_map&&_me){_map.panTo(_me);_map.setZoom(15);} else if(_map){_map.panTo(SA_CENTER);_map.setZoom(11);}
-    if(_drvMarker){_drvMarker.setMap(null);_drvMarker=null;} if(_dir)_dir.set('directions',null);
-    _lastDrv=null;
   }
 }
-function _livePoll(){ return !!(_data && pickNext(_data.trips) && pickNext(_data.trips).tracking_token && hasDriver(pickNext(_data.trips))); }
+function _livePoll(){ const nx=_data&&pickNext(_data.trips); return !!(nx&&nx.tracking_token&&hasDriver(nx)); }
 function startPoll(){ stopPoll(); const nx=_data&&pickNext(_data.trips); const tok=nx&&nx.tracking_token;
   if(!tok)return; pollLive(tok); _timer=setInterval(()=>pollLive(tok),12000); }
 function stopPoll(){ if(_timer){clearInterval(_timer);_timer=null;} }
@@ -411,7 +468,8 @@ function closeMenu(){ el('menu').classList.remove('on'); }
 el('menu').addEventListener('click',e=>{ if(e.target.id==='menu')closeMenu(); });
 function goHub(sec){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='profile.html'+t+(sec?('#'+sec):''); }
 function goBook(kind){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='book.html'+t+(kind?((t?'&':'?')+'to='+kind):''); }
-function shareTrip(){ const nx=_data&&pickNext(_data.trips); const tok=(nx&&nx.tracking_token)||(_live&&_live.route&&'');
+function goGift(){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='gift.html'+t; }
+function shareTrip(){ const nx=_data&&pickNext(_data.trips); const tok=(nx&&nx.tracking_token)||'';
   const url=tok?('https://book.milezahead.co.za/track.html#token='+encodeURIComponent(tok)):location.href;
   if(navigator.share){navigator.share({title:'My Milez trip',text:'Follow my Milez Ahead trip live',url}).catch(()=>{});}
   else{ navigator.clipboard&&navigator.clipboard.writeText(url); toast('Trip link copied'); } }
@@ -421,16 +479,17 @@ function paintAva(node,p){ if(!node)return; if(p&&p.avatar_url){node.innerHTML='
 
 /* ---------- boot ---------- */
 async function boot(){
+  paintHeader();
   setState('idle');
   locate();
   loadMaps();
-  if(!TOKEN){ paintIdle(); return; }
+  if(!TOKEN){ return; }
   const d=await call({action:'context'});
-  if(d&&!d.error){ _data=d; paintAva(el('avaBtn'),d.profile||{});
+  if(d&&!d.error){ _data=d; paintHeader();
     const nx=pickNext(d.trips);
     if(nx&&hasDriver(nx)&&isToday(nx)){ setState('live'); }
-    else { paintIdle(); }
-  } else { paintIdle(); }
+    else { setState('idle'); }
+  }
 }
 boot();
 </script>
