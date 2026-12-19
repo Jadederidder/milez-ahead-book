@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <title>Milez Ahead — My Trips</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1d2a4d">
@@ -20,7 +20,7 @@
   :root{ --navy:var(--mz-ink); --teal:var(--mz-teal); --teal2:var(--mz-teal-2); --gold:var(--mz-gold); --ink:var(--mz-ink); --muted:var(--mz-muted); --bg:var(--mz-ivory); --line:var(--mz-line); }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--mz-font-ui);-webkit-font-smoothing:antialiased}
-  .wrap{max-width:540px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+  .wrap{width:100%;min-width:0;max-width:540px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
   /* The painted top — header + next trip flow as ONE navy→teal canvas ("Signature
      Flow" top, JD-approved 2026-08-20). Everything below it stays calm. */
   header{background:linear-gradient(160deg,#1d2a4d 0%,#14406b 34%,#0c8b86 78%,#13a89c 100%);color:#fff;padding:12px 16px 13px;border-radius:0 0 26px 26px;position:relative;overflow:hidden}
@@ -32,19 +32,22 @@
   header .greeting{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:25px;line-height:1.15;letter-spacing:-.01em;color:#fff;margin:0}
   header .gsub{font-size:12.5px;color:#dbe4f3;margin-top:3px}
   header .bal{position:absolute;top:11px;right:13px;z-index:2;display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.14);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+  /* NB: the body flag is `has-trip`, NOT `trip` — `.trip` is the trip-row rule below
+     (display:flex; padding; border) and body.trip turned the whole page into a flex
+     row, so .wrap grew to its widest nowrap child and the page scrolled sideways. */
   /* Trip-state: the next-trip card is tall, so trim redundant chrome (subtitle +
      the WhatsApp bar — the page already opens inside WhatsApp, and Call me covers
      contact) and tighten spacing so the whole hub fits one in-app screen. */
-  body.trip header .gsub{display:none}
-  body.trip header .greeting{font-size:21px}
-  body.trip main{padding-top:10px;padding-bottom:66px}
-  body.trip .tileF{padding:6px 5px}
-  body.trip .tileF .ts{display:none}
-  body.trip .tileF .orb{width:24px;height:24px;font-size:13px}
-  body.trip .tileF .tl{margin-top:3px}
-  body.trip .actIn{padding:6px 2px}
-  body.trip .whereto{padding:10px 16px}
-  body.trip .chatbar{padding:9px!important;margin-bottom:8px!important}
+  body.has-trip header .gsub{display:none}
+  body.has-trip header .greeting{font-size:21px}
+  body.has-trip main{padding-top:10px;padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  body.has-trip .tileF{padding:6px 5px}
+  body.has-trip .tileF .ts{display:none}
+  body.has-trip .tileF .orb{width:24px;height:24px;font-size:13px}
+  body.has-trip .tileF .tl{margin-top:3px}
+  body.has-trip .actIn{padding:6px 2px}
+  body.has-trip .whereto{padding:10px 16px}
+  body.has-trip .chatbar{padding:9px!important;margin-bottom:8px!important}
   /* Drawn line icons (no emoji) */
   svg.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.12em}
   /* Frosted action buttons living inside the paint */
@@ -75,6 +78,8 @@
   textarea{min-height:74px;resize:vertical}
   .hint{font-size:12px;color:var(--muted);margin:5px 0 0}
   .btn{width:100%;margin-top:16px;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;font-weight:800;font-size:16px}
+  button,input,select,textarea{font-family:inherit}
+  .btn{line-height:1.3;text-wrap:balance}
   .btn:disabled{opacity:.6}
   .trip{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
   .trip:last-child{border-bottom:none}
@@ -83,6 +88,22 @@
   .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
   .pill.done{background:#e8f5ee;color:#137a45}.pill.live{background:#e7f0ff;color:#1f5fc0}.pill.cxl{background:#fdecec;color:#c0392b}.pill.pend{background:#fff4e0;color:#9a6a08}
   .fare{font-weight:800;color:var(--navy);font-size:14px;white-space:nowrap}
+  /* Statement rows: mobile-first. Text column shrinks + wraps (never ellipsis-clips the
+     route); credits + fare stack on the right and never push the row wider. */
+  .stmt{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px}
+  .srow{display:flex;gap:12px;align-items:flex-start;padding:12px 14px}
+  .srow:nth-child(even){background:#f6f5f1}
+  .srow+.srow{border-top:1px solid #ecebe6}
+  .sl{min-width:0;flex:1}
+  .sd{display:flex;flex-wrap:wrap;gap:1px 8px;font-size:12px;color:#7a808a;line-height:1.35}
+  .sref{font-family:var(--mz-font-data);letter-spacing:.02em}
+  .sroute{margin-top:4px;font-size:14px;font-weight:600;color:var(--navy);line-height:1.3;overflow-wrap:anywhere}
+  .sfrom,.sto{display:block}
+  .sto::before{content:"→ ";color:var(--teal);font-weight:800}
+  .swhy{font-size:11px;color:#7a808a;margin-top:4px;line-height:1.35}
+  .sx{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:42%}
+  .scr{background:#eef6f4;color:var(--teal);font-weight:800;font-size:12px;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .sfare{font-weight:800;font-size:14px;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
   .msg{padding:12px;border-radius:11px;font-size:14px;margin-bottom:12px;text-align:center}
   .msg.err{background:#fdecec;color:#c0392b}.msg.ok{background:#e8f5ee;color:#137a45}
   .center{text-align:center;color:var(--muted);padding:40px 0}
@@ -112,10 +133,10 @@
   .passport .ppol .pnm{color:var(--mz-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .passport .ppol .pvv{flex-shrink:0;font-family:var(--mz-font-data);color:var(--mz-ink);font-weight:600;font-variant-numeric:tabular-nums}
   .passport .pview{position:relative;display:inline-block;margin-top:13px;font-family:var(--mz-font-data);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mz-gold);text-decoration:none;cursor:pointer;background:none;border:none;padding:0}
-  main{padding-bottom:86px}
-  .navbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:540px;height:64px;
+  main{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  .navbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:540px;height:calc(64px + env(safe-area-inset-bottom,0px));
     background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-    border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;z-index:50;padding-bottom:3px;box-shadow:0 -6px 22px rgba(20,30,50,.07)}
+    border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-around;z-index:50;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 22px rgba(20,30,50,.07)}
   .navbar a,.navbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 10px inherit;color:#9aa0ac;text-decoration:none;background:none;border:none;cursor:pointer;padding:0;-webkit-appearance:none;appearance:none;min-width:0}
   .navbar .act{color:var(--navy)}
   .navbar a svg.ic,.navbar button svg.ic{width:19px;height:19px}
@@ -427,7 +448,7 @@ function render(p,trips,places){
   const nextIdx=next?trips.indexOf(next):-1;
   // Trip-state: the next-trip card is tall, so trim redundant chrome to keep the
   // whole hub on one screen inside the WhatsApp in-app browser (JD, 3 Oct).
-  document.body.classList.toggle('trip', !!next);
+  document.body.classList.toggle('has-trip', !!next);
   const daysTo=next?Math.ceil((new Date(next.trip_date+'T00:00:00')-new Date().setHours(0,0,0,0))/864e5):0;
   const isToday=next&&daysTo<=0;
   const isLive=next&&(next.status==='in_progress'||(isToday&&next.driver));
@@ -574,7 +595,7 @@ function render(p,trips,places){
       ${stmt?`<div class="hint" style="margin:0 0 10px">Family policy statement — trips for ${esc(stmt.members.join(', '))} count toward the shared allowance.</div>`:''}
       <button class="btn" id="pdfBtn" onclick="sendPdf()" style="margin:0 0 6px;background:var(--navy)">📄 Send my statement to this WhatsApp</button>
       <div class="hint" style="margin:0 0 12px">It arrives as a PDF in your Milez Ahead chat within a few seconds.</div>
-      <div style="border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:12px">
+      <div class="stmt">
         ${stTrips.map((t,i)=>{
           const from=(t.pickup_address||t.airport_code||'').split(',')[0];
           const to=(t.dropoff_address||t.airport_code||'').split(',')[0];
@@ -588,14 +609,16 @@ function render(p,trips,places){
           if(Number(t.cr_larger_vehicle)>0) reasons.push('Larger vehicle');
           if(stops>0) reasons.push(`${stops} extra stop${stops>1?'s':''}`);
           if(Number(t.cr_waiting)>0) reasons.push('Waiting time');
-          return `<div style="display:flex;gap:10px;align-items:center;padding:11px 14px;${i%2?'background:#f6f5f1;':''}${i?'border-top:1px solid #ecebe6;':''}">
-            <div style="min-width:0;flex:1">
-              <div style="font-size:12px;color:#8a8f98">${fmt(t.trip_date)} · ${esc(String(t.ref||'').replace(/^DRV-|^MUA-/,''))}${t.member_name?' · '+esc(t.member_name):''}</div>
-              <div style="font-size:14px;font-weight:600;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(from)}${to?' → '+esc(to):''}</div>
-              ${reasons.length?`<div style="font-size:11px;color:#8a8f98;margin-top:2px">+ ${reasons.join(' · ')}</div>`:''}
+          return `<div class="srow">
+            <div class="sl">
+              <div class="sd"><span>${fmt(t.trip_date)}</span><span class="sref">${esc(String(t.ref||'').replace(/^DRV-|^MUA-/,''))}</span>${t.member_name?`<span>${esc(t.member_name)}</span>`:''}</div>
+              <div class="sroute"><span class="sfrom">${esc(from)}</span>${to?`<span class="sto">${esc(to)}</span>`:''}</div>
+              ${reasons.length?`<div class="swhy">+ ${reasons.join(' · ')}</div>`:''}
             </div>
-            ${window._data&&window._data.credits?`<div style="flex-shrink:0;background:#eef6f4;color:var(--teal);font-weight:800;font-size:12px;border-radius:999px;padding:4px 10px">${cr?cr+(cr===1?' credit':' credits'):'—'}</div>`:''}
-            ${t.fare!=null?`<div style="flex-shrink:0;font-weight:700;font-size:13px;color:#5a616c">${money(t.fare)}</div>`:''}
+            <div class="sx">
+              ${window._data&&window._data.credits?`<span class="scr">${cr?cr+(cr===1?' credit':' credits'):'—'}</span>`:''}
+              ${t.fare!=null?`<span class="sfare">${money(t.fare)}</span>`:''}
+            </div>
           </div>`;
         }).join('')}
       </div>
