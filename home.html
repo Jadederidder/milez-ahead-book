@@ -39,68 +39,53 @@
   .scrim-top{position:absolute;top:0;left:0;right:0;height:92px;pointer-events:none;z-index:5;
     background:linear-gradient(180deg,rgba(8,14,30,.42),rgba(8,14,30,0))}
 
-  /* ---------- floating header card (frosted dark, legible over satellite) ---------- */
-  .hcard{position:absolute;top:var(--chrome-top);left:12px;right:12px;z-index:20;display:flex;align-items:center;gap:11px;
-    background:linear-gradient(135deg,rgba(14,24,46,.74),rgba(10,18,36,.6));
-    backdrop-filter:blur(16px) saturate(1.15);-webkit-backdrop-filter:blur(16px) saturate(1.15);
-    border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:10px 12px;box-shadow:0 10px 30px rgba(6,12,26,.34)}
-  .hcard .ava{width:44px;height:44px;border-radius:50%;flex:none;border:2px solid var(--mz-gold);overflow:hidden;cursor:pointer;
-    background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);font-weight:800;font-size:16px;
-    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(6,12,26,.4)}
-  .hcard .ava img{width:100%;height:100%;object-fit:cover}
-  .h-greet{min-width:0;flex:1}
-  .h-eyebrow{font-family:var(--mz-font-data);font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:rgba(214,223,236,.7)}
-  .h-name{color:#fff;font-weight:800;font-size:16.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
-  .h-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
-  .mpill{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(195,145,47,.65);color:var(--mz-ivory);
-    border-radius:999px;padding:3px 9px;font-size:10px;font-weight:800;letter-spacing:.03em;white-space:nowrap}
-  .mpill .gdot{width:5px;height:5px;border-radius:50%;background:var(--mz-gold)}
-  .bell{position:relative;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);
-    background:rgba(255,255,255,.1);cursor:pointer;display:flex;align-items:center;justify-content:center}
-  .bell svg{width:17px;height:17px;stroke:#fff;stroke-width:2;fill:none}
-  .bell .unread{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--mz-pop);border:1.5px solid #12223f}
+  /* ---------- floating round controls (avatar top-left → Profile, recenter top-right) ---------- */
+  .fab{position:absolute;top:var(--chrome-top);z-index:20;border:0;cursor:pointer;padding:0;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(6,12,26,.34)}
+  .fab:active{transform:scale(.95)}
+  .fab.ava{left:16px;width:52px;height:52px;border-radius:50%;border:2.5px solid var(--mz-gold);overflow:hidden;
+    background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);font-weight:800;font-size:16px}
+  .fab.ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+  .fab.recenter{right:16px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.97)}
+  .fab.recenter svg{width:22px;height:22px;stroke:var(--mz-ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
   /* preview toggle (prototype only) */
-  .pvw{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--chrome-top) + 98px);z-index:18;
+  .pvw{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--chrome-top) + 60px);z-index:18;
     display:inline-flex;gap:3px;background:rgba(10,18,36,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);
     border-radius:999px;padding:4px;box-shadow:0 6px 18px rgba(6,12,26,.4)}
   .pvw button{border:0;background:none;color:#aeb8c8;font:inherit;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;cursor:pointer}
   .pvw button.on{background:var(--mz-pop);color:var(--mz-pop-ink)}
   .pvw .tag{color:#8793a6;font-size:9px;font-weight:700;align-self:center;padding:0 6px 0 4px;letter-spacing:.1em;text-transform:uppercase}
 
-  /* status pills under the header (dismissible, floating over map) */
-  .pillrow{position:absolute;left:12px;right:12px;top:calc(var(--chrome-top) + 140px);z-index:17;
+  /* live status pill (floats near top; idle has none) */
+  .pillrow{position:absolute;left:12px;right:12px;top:calc(var(--chrome-top) + 104px);z-index:17;
     display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none}
   .spill{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;max-width:100%;
-    border-radius:999px;padding:9px 12px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(6,12,26,.3)}
+    border-radius:999px;padding:9px 13px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(6,12,26,.3)}
   .spill .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .spill .x{margin-left:2px;opacity:.6;font-size:15px;cursor:pointer;flex:none}
   .spill.live{background:var(--mz-ink);color:#fff}
   .spill.live .dot{width:9px;height:9px;border-radius:50%;background:var(--mz-pop);flex:none;animation:pulse 1.8s ease-out infinite}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(7,201,185,.55)}70%{box-shadow:0 0 0 9px rgba(7,201,185,0)}100%{box-shadow:0 0 0 0 rgba(7,201,185,0)}}
   .spill.live .eta{font-family:var(--mz-font-data);font-size:12.5px;color:#cfe9e6;flex:none}
-  .spill.next{background:rgba(255,255,255,.96);color:var(--mz-ink);border:1px solid rgba(195,145,47,.4);cursor:pointer}
-  .spill.next .ic{color:var(--mz-gold);flex:none;font-size:13px}
-  .spill.next .when{font-family:var(--mz-font-data);font-size:11px;color:var(--mz-muted);letter-spacing:.04em}
 
-  /* right-side floating buttons (two only, like the references) */
-  .side{position:absolute;right:14px;top:50%;transform:translateY(-40%);z-index:16;display:flex;flex-direction:column;gap:11px}
-  .sbtn{width:46px;height:46px;border-radius:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 6px 16px rgba(6,12,26,.3)}
-  .sbtn:active{transform:scale(.95)}
-  .sbtn svg{width:21px;height:21px;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .sbtn.layers{background:linear-gradient(150deg,#1b3566,#0e2547);border:1px solid rgba(255,255,255,.12)}
-  .sbtn.layers svg{stroke:#fff}
-  .sbtn.recenter{background:rgba(255,255,255,.97);border:1px solid var(--mz-line)}
-  .sbtn.recenter svg{stroke:var(--mz-ink)}
+  /* ---------- six floating shortcuts on the map (3 per side) ---------- */
+  .shortcuts{position:absolute;inset:0;z-index:12;pointer-events:none;transition:opacity .3s ease}
+  .shortcuts.hide{opacity:0}
+  .scol{position:absolute;top:calc(var(--chrome-top) + 118px);display:flex;flex-direction:column;gap:34px}
+  .scol.left{left:14px} .scol.right{right:14px}
+  .sc{pointer-events:auto;width:66px;background:none;border:0;cursor:pointer;font:inherit;padding:0;
+    display:flex;flex-direction:column;align-items:center;gap:7px}
+  .sc:active{transform:scale(.94)}
+  .sc-ic{width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 7px 20px rgba(6,12,26,.3)}
+  .sc-ic svg{width:25px;height:25px;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .sc-lb{font-size:12px;font-weight:700;color:#fff;letter-spacing:.01em;white-space:nowrap;text-shadow:0 1px 5px rgba(6,12,26,.85)}
 
-  /* ---------- bottom stack: contextual sheet (live) + Next-trip line + primary ---------- */
-  /* sits ABOVE the persistent bottom nav, so it always clears it */
-  .bottomstack{position:absolute;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30;
-    display:flex;flex-direction:column;gap:9px}
-  .sheet{display:none;background:#fff;border-radius:22px;border:1px solid var(--mz-line);
-    box-shadow:0 12px 34px rgba(6,12,26,.3);padding:15px 16px 14px}
-  .sheet.on{display:block}
+  /* ---------- bottom sheet (always visible): idle = Book + next-trip, live = driver card + Call ---------- */
+  .bottomstack{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30}
+  .sheet{background:#fff;border-radius:24px;border:1px solid var(--mz-line);
+    box-shadow:0 14px 38px rgba(6,12,26,.32);padding:10px 16px 15px}
+  .grab{width:40px;height:5px;border-radius:999px;background:#e2e6ec;margin:2px auto 12px}
+  .sheet-top{margin-bottom:13px}
   /* live driver card */
   .drv{display:flex;align-items:center;gap:13px}
   .drv-av{width:56px;height:56px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,#1b3566,#0e2547);
@@ -113,51 +98,35 @@
   .stars{color:var(--mz-gold);font-size:13px;letter-spacing:1px}
   .drv-rate{font-size:12.5px;color:var(--mz-muted);margin-top:4px}
   .drv-eyebrow{font-family:var(--mz-font-data);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--mz-teal);margin-bottom:9px}
-  /* action bar */
-  /* Next-trip thin line (idle, tappable, dismissible) just above the primary */
-  .nextline{display:flex;align-items:center;gap:9px;width:100%;border:0;cursor:pointer;font:inherit;text-align:left;
-    background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    border:1px solid var(--mz-line);border-radius:14px;padding:10px 13px;box-shadow:0 6px 18px rgba(6,12,26,.16)}
-  .nextline .nl-dot{width:7px;height:7px;border-radius:50%;background:var(--mz-gold);flex:none}
-  .nextline .nl-when{font-family:var(--mz-font-data);font-size:11px;color:var(--mz-muted);letter-spacing:.04em;flex:none}
-  .nextline .nl-dest{font-weight:700;font-size:13.5px;color:var(--mz-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .nextline .nl-x{margin-left:auto;color:#c3c9d2;font-size:16px;flex:none;padding:0 2px}
-  /* one dominant primary — JD-specified navy, full-width, the whole rectangle is the button */
-  .primary{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:16px;text-decoration:none;
+  /* one dominant primary — JD navy, full-width, whole rectangle is the button */
+  .primary{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;border:0;border-radius:16px;text-decoration:none;
     padding:17px;font:inherit;font-weight:800;font-size:16.5px;cursor:pointer;background:#17233F;color:#fff;
     box-shadow:0 12px 30px rgba(16,34,69,.34)}
   .primary:active{transform:translateY(1px)}
-  .primary svg{width:20px;height:20px;stroke:#fff;stroke-width:2.4;fill:none}
-  /* persistent bottom nav (everyday navigation; shared component across the app) */
-  .navbar{position:absolute;left:0;right:0;bottom:0;z-index:40;max-width:var(--frame);margin:0 auto;
-    height:calc(62px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.98);
-    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--mz-line);
-    display:flex;align-items:flex-start;justify-content:space-around;padding:9px 0 env(safe-area-inset-bottom,0px);
-    box-shadow:0 -6px 22px rgba(6,12,26,.12)}
-  .nbtn{flex:1;background:none;border:0;cursor:pointer;color:var(--mz-muted);font:inherit;font-size:10.5px;font-weight:700;
-    display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0}
-  .nbtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none}
-  .nbtn.on{color:var(--mz-pop-ink)} .nbtn.on svg{stroke:var(--mz-teal)}
+  .primary svg{width:20px;height:20px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  /* next-trip row (idle, tappable → trip details) */
+  .nextrow{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;cursor:pointer;font:inherit;text-align:left;
+    padding:13px 4px 2px;margin-top:2px}
+  .nextrow .nr-lead{font-size:13px;color:var(--mz-muted);flex:none}
+  .nextrow .nr-when{font-weight:800;font-size:13px;color:var(--mz-ink);flex:none}
+  .nextrow .nr-dest{font-size:13px;color:var(--mz-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .nextrow .nr-chev{margin-left:auto;color:#c3c9d2;font-size:19px;flex:none;padding-left:6px}
 
-  /* ---------- menu / sheets (modal) ---------- */
+  /* ---------- trip details drawer ---------- */
   .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(10,18,36,.5)}
   .modal.on{display:flex}
   .mdlg{width:100%;max-width:var(--frame);background:#fff;border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom,0px));
     transform:translateY(16px);animation:rise .28s ease-out forwards}
   @keyframes rise{to{transform:translateY(0)}}
-  .menu-head{display:flex;align-items:center;gap:13px;padding:6px 2px 14px;border-bottom:1px solid var(--mz-line);margin-bottom:8px}
-  .menu-av{width:52px;height:52px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;border:2px solid var(--mz-gold)}
-  .menu-av img{width:100%;height:100%;object-fit:cover}
-  .menu-name{font-weight:800;font-size:17px}
-  .menu-sub{font-size:12.5px;color:var(--mz-muted);margin-top:2px}
-  .mitem{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;cursor:pointer;
-    font:inherit;font-size:15.5px;font-weight:600;color:var(--mz-ink);padding:14px 4px;border-bottom:1px solid #f1f1ee;text-decoration:none}
-  .mitem:last-of-type{border-bottom:0}
-  .mitem svg{width:21px;height:21px;flex:none;stroke:var(--mz-teal);stroke-width:2;fill:none}
-  .mitem .m-sub{display:block;font-size:12px;color:var(--mz-muted);font-weight:500;margin-top:2px}
-  .mitem.danger{color:#c0392b}.mitem.danger svg{stroke:#c0392b}
-  .mitem .chev{margin-left:auto;color:#c3c9d2;font-size:18px}
-  .mclose{display:block;width:100%;margin-top:10px;background:#f6f8fb;border:1px solid var(--mz-line);border-radius:14px;padding:13px;font-weight:800;font-size:14px;color:var(--mz-ink);cursor:pointer}
+  .tr-h{font-family:var(--mz-font-data);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--mz-teal);margin:2px 2px 4px}
+  .tr-title{font-weight:800;font-size:19px;margin:0 2px 12px}
+  .tr-row{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid #f1f1ee}
+  .tr-row:last-of-type{border-bottom:0}
+  .tr-ic{width:20px;flex:none;display:flex;justify-content:center;margin-top:1px}
+  .tr-ic svg{width:19px;height:19px;stroke:var(--mz-teal);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .tr-k{font-size:11px;color:var(--mz-muted);text-transform:uppercase;letter-spacing:.06em}
+  .tr-v{font-size:14.5px;font-weight:600;color:var(--mz-ink);margin-top:2px}
+  .mclose{display:block;width:100%;margin-top:14px;background:#f6f8fb;border:1px solid var(--mz-line);border-radius:14px;padding:13px;font-weight:800;font-size:14px;color:var(--mz-ink);cursor:pointer}
 
   .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:200;background:var(--mz-ink);color:#fff;
     padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86%;text-align:center}
@@ -170,18 +139,11 @@
   <div id="map"></div>
   <div class="scrim-top"></div>
 
-  <!-- floating header card -->
-  <div class="hcard">
-    <button class="ava" id="avaBtn" aria-label="Your account" onclick="openMenu()"></button>
-    <div class="h-greet">
-      <div class="h-eyebrow" id="hEyebrow">Good afternoon</div>
-      <div class="h-name" id="hName">Welcome back</div>
-    </div>
-    <div class="h-right">
-      <span class="mpill"><span class="gdot"></span>Milez · Member</span>
-      <button class="bell" aria-label="Notifications" onclick="notif()"><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="unread"></span></button>
-    </div>
-  </div>
+  <!-- floating round controls -->
+  <button class="fab ava" id="avaBtn" aria-label="Your profile" onclick="goHub('account')"></button>
+  <button class="fab recenter" aria-label="Recentre" onclick="recenter()">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+  </button>
 
   <!-- preview toggle (prototype only) -->
   <div class="pvw" id="pvw"><span class="tag">Preview</span>
@@ -189,47 +151,50 @@
     <button id="pvw-live" onclick="setState('live')">Trip live</button>
   </div>
 
-  <!-- status pills -->
+  <!-- live status pill -->
   <div class="pillrow" id="pillRow"></div>
 
-  <!-- right-side buttons (two) -->
-  <div class="side">
-    <button class="sbtn layers" aria-label="Map style" onclick="toggleLayers()">
-      <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 13l9 5 9-5"/></svg>
-    </button>
-    <button class="sbtn recenter" aria-label="Recentre" onclick="recenter()">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-    </button>
-  </div>
-
-  <!-- bottom stack: contextual sheet (live) + Next-trip line (idle) + one navy primary -->
-  <div class="bottomstack">
-    <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
-    <div id="nextLine"></div>
-    <div id="barPrimary"></div>
-  </div>
-
-  <!-- persistent bottom nav (everyday navigation) -->
-  <nav class="navbar">
-    <button class="nbtn on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9h14v-9"/></svg>Home</button>
-    <button class="nbtn" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/></svg>Trips</button>
-    <button class="nbtn" onclick="goHub('statement')"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M9.5 12h5M9.5 15.5h5"/></svg>Statement</button>
-    <button class="nbtn" onclick="goHub('account')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/></svg>Account</button>
-  </nav>
-
-  <!-- account menu -->
-  <div class="modal" id="menu"><div class="mdlg">
-    <div class="menu-head">
-      <div class="menu-av" id="menuAv"></div>
-      <div><div class="menu-name" id="menuName">Your profile</div><div class="menu-sub" id="menuSub"></div></div>
+  <!-- six floating shortcuts (3 per side) -->
+  <div class="shortcuts" id="shortcuts">
+    <div class="scol left">
+      <button class="sc" onclick="goHub('trips')">
+        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#0F8E86"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/></svg></span>
+        <span class="sc-lb">Trips</span></button>
+      <button class="sc" onclick="goHub('statement')">
+        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#101A30"><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span>
+        <span class="sc-lb">Statement</span></button>
+      <button class="sc" onclick="goGift()">
+        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#E2574C"><path d="M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/></svg></span>
+        <span class="sc-lb">Gift a trip</span></button>
     </div>
-    <a class="mitem" id="mi-profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/></svg><span>Profile &amp; photo<span class="m-sub">Name, photo, details</span></span><span class="chev">›</span></a>
-    <a class="mitem" id="mi-places"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.3A6.5 6.5 0 0 1 18.5 10.7C18.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/></svg><span>My places<span class="m-sub">Home, work, saved</span></span><span class="chev">›</span></a>
-    <a class="mitem" id="mi-gift"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11M12 9S9 4.5 7 6.5 10 9 12 9ZM12 9s3-4.5 5-2.5S14 9 12 9Z"/></svg><span>Gift a trip<span class="m-sub">Send a journey to someone</span></span><span class="chev">›</span></a>
-    <a class="mitem" id="mi-call"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg><span>Call me back<span class="m-sub">A consultant will phone you</span></span><span class="chev">›</span></a>
-    <a class="mitem" id="mi-wa"><svg viewBox="0 0 24 24"><path d="M4 20l1.6-4A8 8 0 1 1 9 18.4L4 20Z"/></svg><span>Chat on WhatsApp<span class="m-sub">Message the concierge</span></span><span class="chev">›</span></a>
-    <button class="mitem danger" id="mi-logout" onclick="logOut()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span>Log out</span></button>
-    <button class="mclose" onclick="closeMenu()">Close</button>
+    <div class="scol right">
+      <button class="sc" onclick="goHub('places')">
+        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#C3912F"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></svg></span>
+        <span class="sc-lb">My places</span></button>
+      <button class="sc" onclick="goHelp()">
+        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#0F8E86"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M18 19c0 1.657 -2.686 3 -6 3"/><path d="M4 14a2 2 0 0 1 2 -2h1a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-1a2 2 0 0 1 -2 -2z"/><path d="M20 14a2 2 0 0 0 -2 -2h-1a1 1 0 0 0 -1 1v4a1 1 0 0 0 1 1h1a2 2 0 0 0 2 -2z"/></svg></span>
+        <span class="sc-lb">Help</span></button>
+      <button class="sc" onclick="goHub('account')">
+        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#101A30"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg></span>
+        <span class="sc-lb">Profile</span></button>
+    </div>
+  </div>
+
+  <!-- bottom sheet (always visible) -->
+  <div class="bottomstack">
+    <div class="sheet" id="sheet">
+      <div class="grab"></div>
+      <div id="sheetTop"></div>
+      <div id="barPrimary"></div>
+      <div id="nextLine"></div>
+    </div>
+  </div>
+
+  <!-- trip details drawer -->
+  <div class="modal" id="trip"><div class="mdlg">
+    <div class="grab"></div>
+    <div id="tripBody"></div>
+    <button class="mclose" onclick="closeTrip()">Close</button>
   </div></div>
 
   <div class="toast" id="toast"></div>
@@ -247,10 +212,9 @@ const TOKEN=Q.get('s')||new URLSearchParams(location.hash.slice(1)).get('s')||''
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id);
 let _map,_ready,_tilesOk,_me,_meMarker,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
-    _mapType='hybrid',_state='idle',_data=null,_live=null,_timer,_lastDrv=null,_nextDismissed=false;
+    _mapType='hybrid',_state='idle',_data=null,_live=null,_timer,_lastDrv=null;
 
 function toast(m){const t=el('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
-function notif(){ toast('You’re all up to date — no new notifications'); }
 
 /* ---------- data ---------- */
 async function call(payload){
@@ -259,13 +223,10 @@ async function call(payload){
 }
 function firstName(full){if(!full)return '';const p=full.trim().split(/\s+/).filter(w=>!/^(mr|mrs|ms|dr|prof|mnr|me|dr\.)$/i.test(w)&&w.length>1);return (p[p.length-1]||full).replace(/[^A-Za-z\-'].*$/,'')||full;}
 function initials(full){if(!full)return 'M';const p=full.trim().split(/\s+/).filter(w=>!/^(mr|mrs|ms|dr|prof|mnr|me)$/i.test(w));return (p[p.length-1]||full).slice(0,1).toUpperCase();}
+function initials2(full){ if(!full)return 'M'; const p=full.trim().split(/\s+/).filter(w=>!/^(mr|mrs|ms|miss|dr|prof|mnr|me)$/i.test(w.replace(/\./g,'')));
+  if(!p.length)return 'M'; if(p.length===1)return p[0].slice(0,1).toUpperCase();
+  return (p[0].slice(0,1)+p[p.length-1].slice(0,1)).toUpperCase(); }
 function givenName(full){ return full?full.trim().split(/\s+/)[0]:''; }
-function formalName(full){ if(!full)return ''; const parts=full.trim().split(/\s+/);
-  const titles=['mr','mrs','ms','miss','dr','prof','mnr','me'];
-  const t=parts.find(p=>titles.includes(p.toLowerCase().replace(/\./g,'')));
-  const sur=parts[parts.length-1];
-  if(t&&sur&&sur.toLowerCase()!==t.toLowerCase().replace(/\./g,'')) return t.charAt(0).toUpperCase()+t.slice(1).replace(/\./g,'')+' '+sur;
-  return firstName(full); }
 function upcoming(t){ if(!t||!t.trip_date)return false; if(['completed','cancelled','no_show'].includes(t.status))return false;
   const d=new Date((t.trip_date)+'T'+((t.pickup_time||'23:59')).slice(0,5)+':00+02:00'); return d.getTime()>Date.now()-3*3600e3; }
 function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
@@ -304,9 +265,6 @@ function initMap(){
   placeMe();
   if(_state==='live')drawLive(_live,true);
 }
-function toggleLayers(){ if(!_map||_mapFailed){toast('Map preview — live tiles on production');return;} _mapType=_mapType==='hybrid'?'roadmap':'hybrid';
-  _map.setMapTypeId(_mapType); _map.setOptions({styles:_mapType==='roadmap'?roadStyle():null});
-  toast(_mapType==='hybrid'?'Satellite view':'Map view'); }
 function placeMe(){ if(!_map||!_me||_mapFailed)return;
   const icon={path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3.5};
   if(!_meMarker)_meMarker=new google.maps.Marker({map:_map,position:_me,icon,zIndex:50,title:'You'});
@@ -375,15 +333,17 @@ function normLive(d){
     route:d.route||{}, eta:d.eta, status:d.statusLabel||'', cancelled:d.cancelled };
 }
 
-/* ---------- pills ---------- */
+/* ---------- labels ---------- */
 function whenShort(t){ const d=new Date(t.trip_date+'T'+((t.pickup_time||'12:00')).slice(0,5)+':00+02:00');
   const today=new Date();
   const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
   if(d.toDateString()===today.toDateString())return 'Today '+hh+':'+mm;
   if(d.toDateString()===new Date(Date.now()+864e5).toDateString())return 'Tomorrow '+hh+':'+mm;
   return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})+' '+hh+':'+mm; }
-function destLabel(t){ if(t.airport_code)return (t.direction==='to_airport'?'To ':'From ')+t.airport_code+' airport';
+function destLabel(t){ if(t.airport_code)return (t.direction==='to_airport'?'To ':'From ')+t.airport_code+' Airport';
   const a=t.dropoff_address||t.pickup_address||'Your trip'; return a.split(',')[0]; }
+
+/* ---------- live status pill ---------- */
 function renderPills(){
   const row=el('pillRow'); row.innerHTML='';
   if(_state==='live'){
@@ -391,22 +351,21 @@ function renderPills(){
     const nm=givenName(dv.name)||'Your driver';
     const eta=(_live&&_live.eta)?_live.eta:(dv.live?'on the way':'');
     row.innerHTML=`<div class="spill live"><span class="dot"></span><span class="lbl">${esc(nm)}</span>${eta?`<span class="eta">· ${esc(eta)}</span>`:''}</div>`;
-    return;
   }
-  // idle: the next trip is shown as a thin line above the Book button (renderNextLine), not here
 }
-function renderNextLine(){
+
+/* ---------- next-trip row (idle, tappable → trip details) ---------- */
+function renderNextRow(){
   const n=el('nextLine'); n.innerHTML='';
   if(_state!=='idle')return;
-  const nx=_data?pickNext(_data.trips):null;
-  if(nx&&!_nextDismissed){
-    n.innerHTML=`<button class="nextline" onclick="goHub('trips')">
-      <span class="nl-dot"></span><span class="nl-when">${esc(whenShort(nx))}</span>
-      <span class="nl-dest">→ ${esc(destLabel(nx))}</span>
-      <span class="nl-x" aria-label="Hide" onclick="event.stopPropagation();dismissNext()">×</span></button>`;
-  }
+  const nx=(_data?pickNext(_data.trips):null)||DEMO_NEXT;
+  if(!nx)return;
+  n.innerHTML=`<button class="nextrow" onclick="openNextTrip()">
+    <span class="nr-lead">Next trip ·</span>
+    <span class="nr-when">${esc(whenShort(nx))}</span>
+    <span class="nr-dest">→ ${esc(destLabel(nx))}</span>
+    <span class="nr-chev">›</span></button>`;
 }
-function dismissNext(){ _nextDismissed=true; renderNextLine(); }
 
 /* ---------- primary button (one dominant navy action) ---------- */
 function renderBar(){
@@ -415,11 +374,11 @@ function renderBar(){
     const dv=(_live&&_live.driver)||{};
     P.innerHTML=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
   }else{
-    P.innerHTML=`<button class="primary" onclick="goBook()">Book a trip<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`;
+    P.innerHTML=`<button class="primary" onclick="goBook()"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Book a trip</button>`;
   }
 }
 
-/* ---------- live driver sheet ---------- */
+/* ---------- live driver card (fills sheet top) ---------- */
 function paintLiveSheet(d){
   d=d||_live; if(!d){return;}
   const dv=d.driver||{};
@@ -427,7 +386,7 @@ function paintLiveSheet(d){
   const veh=[dv.vehicle].filter(Boolean).join(' ');
   const rate=dv.rating?`<div class="drv-rate"><span class="stars">${'★'.repeat(Math.round(dv.rating))}${'☆'.repeat(5-Math.round(dv.rating))}</span> ${dv.rating.toFixed(1)}${dv.ratingCount?` · ${dv.ratingCount} trips`:''}</div>`
     :`<div class="drv-rate" style="color:var(--mz-teal);font-weight:700">✓ Verified Milez driver</div>`;
-  el('sheetBody').innerHTML = `
+  el('sheetTop').innerHTML = `<div class="sheet-top">
     <div class="drv-eyebrow">${esc(d.status||(dv.name?givenName(dv.name)+' is on the way to you':'Your driver is on the way'))}</div>
     <div class="drv">
       <div class="drv-av">${av}</div>
@@ -437,15 +396,28 @@ function paintLiveSheet(d){
         ${dv.reg?`<span class="drv-plate">${esc(dv.reg)}</span>`:''}
         ${rate}
       </div>
-    </div>`;
-  el('sheet').classList.add('on');
+    </div></div>`;
 }
 
-function greetWord(){ const h=new Date().getHours(); return h<12?'Good morning':h<18?'Good afternoon':'Good evening'; }
-function paintHeader(){ const p=(_data&&_data.profile)||{};
-  el('hEyebrow').textContent=greetWord();
-  el('hName').textContent=formalName(p.full_name)||'Welcome back';
-  paintAva(el('avaBtn'),p); }
+/* ---------- trip details drawer ---------- */
+function trRow(ic,k,v){ return `<div class="tr-row"><span class="tr-ic">${ic}</span><div style="min-width:0"><div class="tr-k">${esc(k)}</div><div class="tr-v">${esc(v)}</div></div></div>`; }
+function openNextTrip(){
+  const nx=(_data?pickNext(_data.trips):null)||DEMO_NEXT; if(!nx)return;
+  const clock='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
+  const pin='<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.3A6.5 6.5 0 0 1 18.5 10.7C18.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/></svg>';
+  const flag='<svg viewBox="0 0 24 24"><path d="M6 4v17"/><path d="M6 4h11l-2 4 2 4H6"/></svg>';
+  const drvI='<svg viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg>';
+  const rows=[
+    trRow(clock,'When',whenShort(nx)),
+    trRow(pin,'Pick-up',nx.pickup_address||'Your pick-up'),
+    trRow(flag,'Drop-off',nx.airport_code?(nx.airport_code+' Airport'):(nx.dropoff_address||'Your destination')),
+    hasDriver(nx)?trRow(drvI,'Driver',nx.driver.name):''
+  ].join('');
+  el('tripBody').innerHTML=`<div class="tr-h">Upcoming trip</div><div class="tr-title">${esc(destLabel(nx))}</div>${rows}`;
+  el('trip').classList.add('on');
+}
+function closeTrip(){ el('trip').classList.remove('on'); }
+el('trip').addEventListener('click',e=>{ if(e.target.id==='trip')closeTrip(); });
 
 /* ---------- state ---------- */
 function setState(s){
@@ -453,15 +425,17 @@ function setState(s){
   el('pvw-idle').classList.toggle('on',s==='idle');
   el('pvw-live').classList.toggle('on',s==='live');
   if(s==='live'&&!_live)_live=DEMO_LIVE;
-  renderBar(); renderPills(); renderNextLine();
+  renderBar(); renderPills(); renderNextRow();
+  const sc=el('shortcuts');
   if(s==='live'){
-    el('sheet').classList.add('on');
+    sc.classList.add('hide');            // fade the shortcuts away — tracking is the focus
     paintLiveSheet(_live);
     if(_ready)drawLive(_live,true);
     if(_livePoll())startPoll();
   }else{
+    sc.classList.remove('hide');          // bring the shortcuts back when idle
     stopPoll();
-    el('sheet').classList.remove('on');
+    el('sheetTop').innerHTML='';
     if(_ready)clearRoute();
     if(_map&&_me){_map.panTo(_me);_map.setZoom(15);} else if(_map){_map.panTo(SA_CENTER);_map.setZoom(11);}
   }
@@ -471,46 +445,31 @@ function startPoll(){ stopPoll(); const nx=_data&&pickNext(_data.trips); const t
   if(!tok)return; pollLive(tok); _timer=setInterval(()=>pollLive(tok),12000); }
 function stopPoll(){ if(_timer){clearInterval(_timer);_timer=null;} }
 
-/* demo data so JD can preview the LIVE look on his phone without an active trip */
+/* demo data so JD can preview the look without an active trip / token */
 const DEMO_LIVE={ driver:{name:'Desigan Naidoo',phone:CALL,reg:'CA 418-592',vehicle:'Mercedes-Benz E-Class · Obsidian',
   rating:4.9,ratingCount:212,lat:SA_CENTER.lat+0.012,lng:SA_CENTER.lng-0.008,live:true},
   route:{pickup:SA_CENTER}, eta:'8 min away', status:'Desigan is on the way to you' };
+const DEMO_NEXT={ trip_date:new Date(Date.now()+864e5).toISOString().slice(0,10), pickup_time:'18:45',
+  airport_code:'CPT', direction:'to_airport', pickup_address:'Home', dropoff_address:'Cape Town International', status:'confirmed' };
 
-/* ---------- menu / nav ---------- */
-function openMenu(){ const p=(_data&&_data.profile)||{};
-  el('menuName').textContent=p.full_name||'Your profile';
-  el('menuSub').textContent=p.policy_number?('Member · '+p.policy_number):(p.phone||'');
-  paintAva(el('menuAv'),p);
-  const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):'';
-  el('mi-profile').href='profile.html'+t;
-  el('mi-places').href='profile.html'+t;
-  el('mi-gift').href='gift.html'+t;
-  el('mi-call').href='tel:'+CALL;
-  el('mi-wa').href=WA;
-  el('menu').classList.add('on');
-}
-function closeMenu(){ el('menu').classList.remove('on'); }
-el('menu').addEventListener('click',e=>{ if(e.target.id==='menu')closeMenu(); });
+/* ---------- nav ---------- */
 function goHub(sec){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='profile.html'+t+(sec?('#'+sec):''); }
 function goBook(kind){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='book.html'+t+(kind?((t?'&':'?')+'to='+kind):''); }
 function goGift(){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='gift.html'+t; }
-function shareTrip(){ const nx=_data&&pickNext(_data.trips); const tok=(nx&&nx.tracking_token)||'';
-  const url=tok?('https://book.milezahead.co.za/track.html#token='+encodeURIComponent(tok)):location.href;
-  if(navigator.share){navigator.share({title:'My Milez trip',text:'Follow my Milez Ahead trip live',url}).catch(()=>{});}
-  else{ navigator.clipboard&&navigator.clipboard.writeText(url); toast('Trip link copied'); } }
-function logOut(){ try{localStorage.removeItem('mz_s');}catch(_){} location.replace('profile.html'); }
-function paintAva(node,p){ if(!node)return; if(p&&p.avatar_url){node.innerHTML='<img src="'+esc(p.avatar_url)+'" alt="" onerror="this.outerHTML=\''+esc(initials(p.full_name))+'\'">';}
-  else node.textContent=initials(p&&p.full_name); }
+function goHelp(){ location.href=WA; }
+function paintAva(node,p){ if(!node)return; if(p&&p.avatar_url){node.innerHTML='<img src="'+esc(p.avatar_url)+'" alt="" onerror="this.outerHTML=\''+esc(initials2(p.full_name))+'\'">';}
+  else node.textContent=initials2(p&&p.full_name); }
+function paintTop(){ const p=(_data&&_data.profile)||{}; paintAva(el('avaBtn'),p); }
 
 /* ---------- boot ---------- */
 async function boot(){
-  paintHeader();
+  paintTop();
   setState('idle');
   locate();
   loadMaps();
   if(!TOKEN){ return; }
   const d=await call({action:'context'});
-  if(d&&!d.error){ _data=d; paintHeader();
+  if(d&&!d.error){ _data=d; paintTop();
     const nx=pickNext(d.trips);
     if(nx&&hasDriver(nx)&&isToday(nx)){ setState('live'); }
     else { setState('idle'); }
