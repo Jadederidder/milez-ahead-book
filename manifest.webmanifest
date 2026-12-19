@@ -2,7 +2,7 @@
   "name": "Milez Ahead",
   "short_name": "Milez",
   "description": "Your trips, your driver, one tap away.",
-  "start_url": "/profile.html",
+  "start_url": "/profile.html?signin=1",
   "display": "standalone",
   "background_color": "#17233F",
   "theme_color": "#17233F",
