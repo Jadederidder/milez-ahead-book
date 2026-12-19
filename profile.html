@@ -242,12 +242,34 @@
   .si-foot a{color:var(--mz-teal,#0F8E86);text-decoration:none}
   /* Logged-out header subtitle: clean sans (the global greeting is still serif on main; #87 fixes it everywhere) */
   header .greeting.si-sub{font-family:var(--mz-font-ui,'Hanken Grotesk',system-ui,sans-serif);font-weight:800;font-size:20px;letter-spacing:0}
+  /* Member avatar (profile photo) — same person-circle family as the driver avatar */
+  .mz-ava{position:relative;border-radius:50%;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory,#F6F2E9);font-weight:800;border:2px solid var(--mz-gold,#C3912F);letter-spacing:.02em}
+  .mz-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .mz-ava--hero{width:72px;height:72px;font-size:24px;margin:4px auto 8px;box-shadow:0 0 0 3px rgba(246,242,233,.92),0 4px 14px rgba(0,0,0,.28)}
+  .mz-ava--acct{width:60px;height:60px;font-size:20px}
+  .mz-avarow{display:flex;align-items:center;gap:14px;margin:2px 0 16px}
+  .mz-avactl{display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+  .mz-avabtn{background:var(--mz-pop-grad,linear-gradient(135deg,#07C9B9,#0F8E86));color:var(--mz-pop-ink,#06352F);border:0;border-radius:999px;font-weight:800;font-size:13.5px;padding:9px 16px;cursor:pointer}
+  .mz-avabtn:active{filter:brightness(.95)}
+  .mz-avarm{background:none;border:0;color:var(--mz-muted,#6A7488);font-weight:700;font-size:12.5px;cursor:pointer;padding:0}
+  /* Account as a real profile screen: avatar + name header, then details, then Log out */
+  .mz-profhead{text-align:center;padding:2px 0 0;margin-bottom:4px}
+  .mz-ava--profile{width:78px;height:78px;font-size:27px;margin:2px auto 11px}
+  .mz-prof-name{font-weight:800;font-size:18px;color:var(--navy);letter-spacing:-.01em;line-height:1.2}
+  .mz-prof-sub{font-size:12.5px;color:var(--muted);margin-top:3px;font-weight:600}
+  .mz-avactl--center{flex-direction:row;justify-content:center;align-items:center;gap:14px;margin-top:12px}
+  .mz-prof-divider{height:1px;background:var(--line);margin:16px -16px 16px}
+  .mz-logout-wrap{margin-top:20px}
+  .mz-logout{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;background:#fff;border:1px solid #f0d4d0;color:#c0392b;font-weight:800;font-size:14px;padding:13px;border-radius:12px;cursor:pointer;font-family:inherit}
+  .mz-logout:active{background:#fff6f5}
+  .mz-logout svg.ic{width:17px;height:17px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="kick">MILEZ <b>AHEAD</b></div>
+    <div class="mz-ava mz-ava--hero" id="avaHero" aria-hidden="true" style="display:none"></div>
     <p id="sub" class="greeting">Loading…</p>
     <div class="gsub">Your concierge is ready — where to today?</div>
     <span class="bal" id="bal" style="display:none"></span>
@@ -347,6 +369,7 @@ const IC={
   gift:_i('<rect x="3" y="8" width="18" height="5"/><path d="M5 13v8h14v-8M12 8v13M12 8s-2.5-6-6-3.5S12 8 12 8zm0 0s2.5-6 6-3.5S12 8 12 8z"/>'),
   home:_i('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),
   trash:_i('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
+  logout:_i('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>'),
 };
 const statusLabel=st=>({completed:'Completed',in_progress:'In progress',driver_confirmed:'Driver confirmed',driver_assigned:'Driver allocated',captured:'Received',awaiting_driver:'Arranging',cancelled:'Cancelled',no_show:'No-show'}[st]||st);
 const money=n=>n==null?'':'R'+Number(n).toFixed(0);
@@ -497,6 +520,7 @@ async function load(){
   if(r.credits){const b=document.getElementById('bal');b.style.display='inline-block';b.textContent=`🎟 ${r.credits.left}/${r.credits.total}`;b.title=`${r.credits.left} of ${r.credits.total} rides left`;}
   window._data=r;
   render(p,r.trips||[],r.places||[]);
+  applyAvatar((p&&p.avatar_url)||null);
 }
 function placesRows(list){
   if(!list||!list.length)return '<div class="hint" style="padding:6px 0 2px">No saved places yet — add your Home, Work or airport below.</div>';
@@ -1019,6 +1043,18 @@ function render(p,trips,places){
     <div class="card sec" id="sec-details" style="display:none">
       <div class="sechd"><h2>Your details</h2><button type="button" class="mz-close" onclick="closeSec()" aria-label="Close">✕ Close</button></div>
       <div class="msg ok" id="saved" style="display:none">Saved ✓</div>
+      <div class="mz-profhead">
+        <div class="mz-ava mz-ava--profile" id="avaAcct" aria-hidden="true"></div>
+        <div class="mz-prof-name" id="profName">${esc(p.full_name)||'Your profile'}</div>
+        ${p.policy_number?`<div class="mz-prof-sub">Member · ${esc(p.policy_number)}</div>`:(p.phone?`<div class="mz-prof-sub">${esc(p.phone)}</div>`:'')}
+        <div class="mz-avactl mz-avactl--center">
+          <button type="button" class="mz-avabtn" id="avaBtn" onclick="pickAvatar()">Add a photo</button>
+          <button type="button" class="mz-avarm" id="avaRm" onclick="removeAvatar()" style="display:none">Remove photo</button>
+        </div>
+        <div class="hint" style="margin:9px 0 0">A photo helps your driver recognise you at pick-up.</div>
+      </div>
+      <input type="file" id="avaFile" accept="image/*" style="display:none" onchange="onAvatarPick(event)">
+      <div class="mz-prof-divider"></div>
       <label class="lab">Full name</label><input id="full_name" value="${esc(p.full_name)}">
       <label class="lab">Email</label><input id="email" type="email" value="${esc(p.email)}" placeholder="you@example.com">
       <label class="lab">Alternative contact</label><input id="alt_contact" value="${esc(p.alt_contact)}" placeholder="A second number / next of kin">
@@ -1027,6 +1063,9 @@ function render(p,trips,places){
       <label class="lab">Phone</label><input value="${esc(p.phone)}" readonly>
       ${p.policy_number?`<label class="lab">Policy number</label><input value="${esc(p.policy_number)}" readonly>`:''}
       <button class="btn" id="save" onclick="save()">Save my details</button>
+      <div class="mz-logout-wrap">
+        <button type="button" class="mz-logout" onclick="logOut()">${IC.logout} Log out</button>
+      </div>
     </div>
 
     <div class="card sec" id="sec-places" style="display:none">
@@ -1294,6 +1333,65 @@ async function save(){
   btn.disabled=false;btn.textContent='Save my details';
   const s=document.getElementById('saved');
   if(r.error){mzToast(r.error,'err');}else{s.style.display='block';setTimeout(()=>s.style.display='none',2500);}
+}
+// ---- Profile photo (member avatar) ----
+// Initials from the member's name, titles + middle initials dropped (same spirit as the greeting).
+function avaInitials(name){
+  const t=String(name||'').replace(/^(mr|mrs|ms|miss|dr|prof|sir|adv)\.?\s+/i,'').replace(/\s+/g,' ').trim()
+    .split(' ').filter(w=>w&&!/^[A-Za-z]\.?$/.test(w));
+  const a=(t[0]||String(name||'').trim()||'?'), b=(t.length>1?t[t.length-1]:'');
+  return ((a[0]||'')+(b[0]||'')).toUpperCase()||'?';
+}
+function avaInner(url,name){
+  const ini=esc(avaInitials(name));
+  return url?`${ini}<img src="${esc(url)}" alt="Your photo" onerror="this.remove()">`:ini;
+}
+function applyAvatar(url){
+  const name=(((window._data||{}).profile||{}).full_name)||'';
+  ['avaHero','avaAcct'].forEach(id=>{const el=document.getElementById(id);if(el){el.innerHTML=avaInner(url,name);el.style.display='flex';}});
+  const rm=document.getElementById('avaRm');if(rm)rm.style.display=url?'':'none';
+  const btn=document.getElementById('avaBtn');if(btn)btn.textContent=url?'Change photo':'Add a photo';
+}
+function pickAvatar(){const f=document.getElementById('avaFile');if(f)f.click();}
+async function onAvatarPick(ev){
+  const file=ev.target.files&&ev.target.files[0];ev.target.value='';
+  if(!file)return;
+  if(!/^image\//.test(file.type)){mzToast('Please choose an image file.','err');return;}
+  if(file.size>5*1024*1024){mzToast('That image is over 5 MB — please choose a smaller one.','err');return;}
+  let dataUrl;
+  try{dataUrl=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(file);});}
+  catch(_){mzToast('Could not read that image — please try another.','err');return;}
+  const btn=document.getElementById('avaBtn');const _lab=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Uploading…';}
+  const r=await call({action:'avatar',image:dataUrl});
+  if(btn){btn.disabled=false;btn.textContent=_lab;}
+  if(!r||r.error){mzToast((r&&r.error)||'Could not save your photo — please try again.','err');return;}
+  // Before the avatar backend is live the edge fn doesn't recognise action:'avatar'
+  // and returns the normal context payload (no avatar_url, no error). Degrade calmly
+  // instead of showing a scary failure — the profile area already works with initials.
+  if(!r.avatar_url){mzToast('Profile photos are switching on shortly — your initials show for now.','ok');return;}
+  if(window._data&&window._data.profile)window._data.profile.avatar_url=r.avatar_url;
+  applyAvatar(r.avatar_url);mzToast('Photo updated ✓','ok');
+}
+async function removeAvatar(){
+  const ok=await mzConfirm({title:'Remove your photo?',body:'Your driver will see your initials instead.',confirmLabel:'Remove',cancelLabel:'Keep photo',danger:true});
+  if(!ok)return;
+  const r=await call({action:'avatar_remove'});
+  if(r&&r.error){mzToast(r.error,'err');return;}
+  if(window._data&&window._data.profile)window._data.profile.avatar_url=null;
+  applyAvatar(null);mzToast('Photo removed','ok');
+}
+// ---- Log out ----
+// Clears the session token and returns to the logged-out shell. OTP is still OFF,
+// so the member signs back in via their WhatsApp trip link (recovery path) — the
+// confirm copy says so, so nobody thinks they're locked out. We drop mz_s and
+// reload to the bare path: load() then finds no token and renders recovery(),
+// giving a fully clean logged-out screen (no lingering hero / nav / trip state).
+async function logOut(){
+  const ok=await mzConfirm({title:'Log out of Milez?',body:"You'll sign back in with the secure trip link we send you on WhatsApp.",confirmLabel:'Log out',cancelLabel:'Stay signed in',danger:true});
+  if(!ok)return;
+  try{localStorage.removeItem('mz_s');}catch(_){}
+  TOKEN='';
+  location.replace(location.pathname);
 }
 // ---- Branded in-app dialogs (no native alert/confirm — JD's no-native-popups rule) ----
 function mzToast(msg,kind){
