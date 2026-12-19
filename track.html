@@ -7,8 +7,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1d2a4d">
 <link rel="apple-touch-icon" href="milez-icon-192.png">
+<link rel="stylesheet" href="member-tokens.css">
 <style>
-  :root{--navy:#282848;--teal:#007880;--gold:#C0B070;--bg:#FBFAF7;--muted:#8a8aa0}
+  /* Local palette names kept; values now resolve from the unified member
+     system in member-tokens.css (ends the profile/track drift). The full
+     "midnight cabin" reskin of this page lands in Phase 3. */
+  :root{--navy:var(--mz-ink);--teal:var(--mz-teal);--gold:var(--mz-gold);--bg:var(--mz-ivory);--muted:var(--mz-muted)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--navy);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
   .wrap{max-width:520px;margin:0 auto;padding:18px 16px 40px}

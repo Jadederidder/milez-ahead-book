@@ -11,8 +11,13 @@
 <link rel="apple-touch-icon" href="milez-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="member-tokens.css">
 <style>
-  :root{ --navy:#1d2a4d; --teal:#0c8b86; --teal2:#13a89c; --gold:#c79a3b; --ink:#1f2430; --muted:#6b7280; --bg:#f4f1ea; --line:#e7e3da; }
+  /* Local palette names kept; values now resolve from member-tokens.css
+     (the unified member system) so profile/track no longer drift. The
+     hardcoded "Signature Flow" header gradient below is intentionally
+     unchanged — it is redesigned in Phase 2, not reskinned here. */
+  :root{ --navy:var(--mz-ink); --teal:var(--mz-teal); --teal2:var(--mz-teal-2); --gold:var(--mz-gold); --ink:var(--mz-ink); --muted:var(--mz-muted); --bg:var(--mz-ivory); --line:var(--mz-line); }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
   .wrap{max-width:540px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
