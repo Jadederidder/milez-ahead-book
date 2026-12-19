@@ -14,13 +14,24 @@ https://claude.ai/artifact/T7hpvLBvjJbbUWLmSn8gLE
 - **The memorable thing:** "Someone has this handled." The calm of being expected. The opposite of ride-hail anxiety.
 
 ## Aesthetic Direction
-- **Direction:** Luxury / Refined (quiet luxury — restrained, deep, confident; not flashy-gold).
-- **Decoration:** Intentional — gold hairlines, an engraved "M" monogram watermark, subtle radial light. No texture noise.
+
+> **⚠ DIRECTION UPDATE — 19 Dec 2026 (JD, on seeing it rendered).** The dark
+> **"Midnight Cabin"** surface is **retired**. A black live-ride background read
+> as dated ("black is 2001"); modern premium e-hailing is **crisp white with
+> popping colour**. The member app is now **light across the board** — crisp
+> cool-white canvas, white cards, a **vivid teal "pop"** (`--mz-pop`) for
+> live/motion + primary CTAs, gold for detail. The serif display face
+> (**Fraunces**) is also retired — it read as Times New Roman; display/headlines
+> are **Hanken Grotesk 700**. The `[data-surface="cabin"]` tokens remain defined
+> but are **deprecated/unused**. Sections below marked ~~struck~~ are superseded.
+
+- **Direction:** Premium-modern, light. Crisp, bright, confident — the calm of a concierge with the clarity of the best ride-hail apps. Not flashy-gold, not dark.
+- **Decoration:** Intentional — gold hairlines + engraved "M" monogram watermark (daylight cards), generous whitespace, soft card lift. No texture noise.
 - **Mood:** Unhurried, assured, owned.
-- **Signature move — dual surface:** Daylight (ivory) for planning / membership / payment; **Midnight Cabin** (deep navy→black) for the live ride. The app shifts character for the moment — the clearest departure from ride-hail. Implemented via `[data-surface="cabin"]` in `member-tokens.css`.
+- ~~**Signature move — dual surface** (Daylight ivory ↔ Midnight Cabin)~~ — **retired 19 Dec** (see note above). Signature move is now: **vivid, legible colour on crisp white** for the live moment (motion/pop teal), membership-as-a-passport, named-driver-first.
 
 ## Typography
-- **Display / Hero:** `--mz-font-display` **Fraunces** (optical serif; italic for warmth). Human moments only: greeting, next-journey statement, driver name, fare total, section heads. Never below 16px.
+- **Display / Hero:** **Hanken Grotesk 700** (`--mz-font-ui`, weight 700). Greeting, next-journey statement, driver name, fare total, headlines. ~~Fraunces serif~~ **retired 19 Dec** (read as Times New Roman). `--mz-font-display` still exists but is deprecated.
 - **Body / UI:** `--mz-font-ui` **Hanken Grotesk** (humanist grotesque, premium-neutral). Everything operational.
 - **Data / Instrument:** `--mz-font-data` **IBM Plex Mono** (tabular). ETA, number plate, km, references, membership number, timestamps.
 - **Loading (opt in per page):**
@@ -28,10 +39,11 @@ https://claude.ai/artifact/T7hpvLBvjJbbUWLmSn8gLE
 - **Scale (px):** display 28 / 34 / 46 · heading 21–24 · body 15–16 · small 12.5–13 · micro/label 10–11 (mono, uppercase, letter-spacing .14–.3em).
 
 ## Color
-- **Approach:** Restrained. **Gold = hairline/detail/monogram only** (never a fill). **Teal = motion/live only.**
-- Tokens (`member-tokens.css`): `--mz-ink #101A30` · `--mz-navy #17233F` / `--mz-navy-2 #1F3156` · `--mz-cabin #0B1224` → `--mz-cabin-2 #070C18` · `--mz-ivory #F6F2E9` · `--mz-ivory-card #FFFDF8` · `--mz-gold #C3912F` / `--mz-gold-soft #D8B25A` · `--mz-teal #0F8E86` / `--mz-teal-2 #15A79B` / `--mz-teal-glow #2FD0C2` · `--mz-muted #6A7488` · `--mz-line #E6E0D3`.
+- **Approach (updated 19 Dec):** Crisp white + **popping colour**. **Gold = hairline/detail/monogram** (never a large fill). **Vivid teal `--mz-pop` = the pop** — live/motion accents (pulse, progress, active step) **and** primary CTA fills. Deep `--mz-teal` stays for accent text/icons that need contrast on white.
+- **Light tokens (`member-tokens.css`):** `--mz-canvas-cool #EEF2F7` (crisp member canvas) · white cards `#fff` · `--mz-pop #07C9B9` · `--mz-pop-grad` (CTA fill) · `--mz-pop-ink #06352F` (dark glyph/text on a pop fill, AA) · `--mz-ink #101A30` · `--mz-gold #C3912F` · `--mz-teal #0F8E86` · `--mz-muted #6A7488`.
+- **On a pop fill, use `--mz-pop-ink` (dark), never white** — white on `--mz-pop` fails contrast (≈2:1); dark glyph passes (≈7:1).
 - **Semantic:** success `#2FA078`, warning `#C3912F`, error `#C76B6B`, info = teal.
-- **Contextual aliases:** `--mz-canvas / --mz-surface / --mz-on-canvas / --mz-hairline` resolve to daylight by default and to cabin under `[data-surface="cabin"]`.
+- ~~**Contextual aliases** resolve to cabin under `[data-surface="cabin"]`~~ — cabin deprecated 19 Dec; `--mz-cabin*` / `--mz-teal-glow` / `--mz-gold-soft` remain defined but unused.
 
 ## Spacing / Layout / Motion
 - **Spacing:** 4px base — `--mz-2xs…--mz-3xl` (2/4/8/16/24/32/48/64). Comfortable→spacious; restraint is the premium.
@@ -39,8 +51,8 @@ https://claude.ai/artifact/T7hpvLBvjJbbUWLmSn8gLE
 - **Layout:** composition-first inside a 540px mobile frame. Home leads with a Fraunces next-journey statement, not a card grid. Driver shown as a named person + portrait first, car second. Trip as an itinerary/boarding-pass, not a receipt.
 - **Motion:** intentional, unhurried, never bouncy. enter ease-out / exit ease-in / move ease-in-out. micro 80–120ms · short 200–280ms · medium 300–420ms · long 450–600ms. Live pulse teal, slow (1.8s).
 
-## The three deliberate risks
-1. **Dual-surface theatre** — ivory daylight ↔ midnight cabin.
+## The deliberate risks
+1. ~~Dual-surface theatre~~ — **dropped 19 Dec.** Replaced by: **vivid colour on crisp white** — a confident, popping live state that still reads as premium (the discipline is restraint everywhere *except* the live/action moment).
 2. **Editorial greeting** — the app opens as a sentence, not a dashboard.
 3. **Membership as a passport** — cover km / trips remaining / renewal as an engraved card you hold (the thing ride-hail structurally can't offer).
 
@@ -51,7 +63,8 @@ Phase 1 migrated the two core surfaces. These remain on their own palettes and m
 | Page(s) | Current palette | Migrate in |
 |---|---|---|
 | `profile.html` | profile-family (navy `#1d2a4d`, teal `#0c8b86`) | **Done (Phase 1)** — vars now resolve from tokens |
-| `track.html` | track (navy `#282848`, teal `#007880`, gold `#C0B070`) | **Done (Phase 1)** |
+| `track.html` | tokens + light "pop" (crisp white, `--mz-pop` teal) | **Done (Phase 1 + Phase 3 pop)** |
+| Install banner (`member-install.js`) | tokens (`--mz-pop-grad`, `--mz-pop-ink`) | **Done (Phase 3)** — shared "Save app" prompt on profile + track |
 | `book.html`, `extras.html` | profile-family | Phase 4 (booking) |
 | `pay.html` | green `--brand:#0f7a52` | Phase 4 (payment) |
 | `index.html`, `gift.html` | teal `#007880` + lime `#8bc53f` accent | later (secondary surfaces) |
@@ -66,3 +79,7 @@ Phase 1 migrated the two core surfaces. These remain on their own palettes and m
 | 19 Dec 2026 | Phase 2: membership passport on the home + type system adopted (body → Hanken, Fraunces numerals, Plex Mono labels) | Membership was invisible (hidden in the statement section + a tiny header chip); the passport makes cover / trips / renewal a hero element — the thing ride-hail structurally can't offer. |
 | 19 Dec 2026 | "Cover" is an **included radius** (`cover_radius_km`), not a depleting km balance | Verified against `client-profile` + `getTripBalance`: trips beyond the radius bill excess-km credit (`cr_excess_km`). Passport reads "Included cover · {km}", never an invented countdown. |
 | 19 Dec 2026 | Renewal sourced from `policy_renewal_date`, rolled to the next anniversary | The column already drives the annual credit window; DRIVE PR surfaces it as `renewal_date` (additive). `nextRenewal()` shows the upcoming "Mon YYYY"; hidden when absent. |
+| 19 Dec 2026 | **Dark "Midnight Cabin" surface RETIRED; serif Fraunces RETIRED** | JD on seeing it rendered: a black live-ride read as dated; premium e-hailing is crisp white + popping colour. Serif read as Times New Roman. Member app → light everywhere; display = Hanken 700; `cabin`/`--mz-font-display` tokens deprecated (kept defined, unused). |
+| 19 Dec 2026 | **Phase 3: track.html "pop" pass** | Crisp cool-white canvas (`--mz-canvas-cool`), white cards with lift, vivid `--mz-pop` teal for live/motion + CTAs (dark `--mz-pop-ink` glyph on pop fills for AA), bolder headline, clearly-outlined upcoming steps. WCAG-audited. |
+| 19 Dec 2026 | **Install banner (`member-install.js`)** | Reliable "Save app" home: a PWA can't install from a link and the WhatsApp in-app browser can't install at all. Platform-aware (Android native prompt / iOS Add-to-Home-Screen / WhatsApp→open-in-browser), dismissible 30d, hides when installed. On profile + track. |
+| 19 Dec 2026 | profile greeting + passport numerals → Hanken (off Fraunces) | Follow-up PR #87; nothing reads as a serif anywhere in the member app. |
