@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Milez Ahead — Live trip</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#EEF2F7">
@@ -120,12 +120,23 @@
   body.embed .brand,body.embed .foot{display:none!important}
   body.embed .wrap{padding:0;max-width:none}
   body.embed #mapcard{margin:0 0 10px;border-radius:14px}
+  /* Shared member-app bar: persistent Back + Home so no screen is a dead-end */
+  .mzbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;background:var(--mz-navy,#17233F);padding:calc(env(safe-area-inset-top,0px) + 11px) 12px 11px}
+  .mzbar .nav{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;-webkit-appearance:none;appearance:none}
+  .mzbar .nav:active{background:rgba(255,255,255,.22)}
+  .mzbar .nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .mzbar .wm{flex:1;text-align:center;font-size:14px;font-weight:800;letter-spacing:.2em;color:var(--mz-ivory,#F6F2E9);white-space:nowrap}
+  .mzbar .wm b{color:var(--mz-gold,#C3912F)}
+  body.embed .mzbar{display:none!important}
 </style>
 </head>
 <body>
+<div class="mzbar">
+  <button type="button" class="nav" aria-label="Back" onclick="mzBack()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="wm">MILEZ&nbsp;<b>AHEAD</b></div>
+  <a class="nav" aria-label="Home" href="profile.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M6 10v10h4v-6h4v6h4V10"/></svg></a>
+</div>
 <div class="wrap">
-  <div class="brand"><div class="logo"><span class="a">M</span><span class="b">A</span></div>
-    <div><div class="t">Milez Ahead</div><div class="s">Live trip</div></div></div>
   <div id="mapcard" class="card"><div id="map" class="map"></div></div>
   <div id="app"><div class="card"><div class="headline">Loading your trip…</div></div></div>
   <div class="foot">Powered by Milez Ahead · Executive &amp; medical transport</div>
@@ -151,6 +162,8 @@ const TOKEN=new URLSearchParams(location.hash.slice(1)).get('token')
 // scrub below rewrites the URL (which drops the embed flag).
 const EMBED=/[?#&]embed=1/.test(location.href);
 if(EMBED) document.body.classList.add('embed');
+// App-bar Back: real previous screen if any, else the app home (hub).
+function mzBack(){ if(history.length>1){history.back();return;} location.href='profile.html'; }
 if(TOKEN && /(^|[?&])token=/.test(location.search)){
   try{history.replaceState(null,'',location.pathname+'#token='+encodeURIComponent(TOKEN));}catch(_){}
 }
