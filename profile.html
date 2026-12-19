@@ -1353,13 +1353,39 @@ function applyAvatar(url){
   const btn=document.getElementById('avaBtn');if(btn)btn.textContent=url?'Change photo':'Add a photo';
 }
 function pickAvatar(){const f=document.getElementById('avaFile');if(f)f.click();}
+// Downscale + re-encode to JPEG in the browser before upload. A phone photo is
+// often HEIC (Android/Chrome can't render HEIC in <img>) and multi-megabyte; this
+// turns every pick into a small, render-everywhere JPEG — and the avatar is only
+// ever shown in a ~80px circle, so 640px is ample. Decoding also fails cleanly for
+// an image the browser can't read, so we surface a friendly message, not a broken
+// upload. (The backend still accepts jpeg/png/webp as a safety net.)
+function avatarToJpeg(file,maxEdge,quality){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      URL.revokeObjectURL(url);
+      let w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+      if(!w||!h){rej(new Error('empty image'));return;}
+      const scale=Math.min(1,maxEdge/Math.max(w,h));
+      w=Math.max(1,Math.round(w*scale));h=Math.max(1,Math.round(h*scale));
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const ctx=c.getContext('2d');
+      if(!ctx){rej(new Error('no canvas'));return;}
+      ctx.drawImage(img,0,0,w,h);
+      try{res(c.toDataURL('image/jpeg',quality));}catch(e){rej(e);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode failed'));};
+    img.src=url;
+  });
+}
 async function onAvatarPick(ev){
   const file=ev.target.files&&ev.target.files[0];ev.target.value='';
   if(!file)return;
   if(!/^image\//.test(file.type)){mzToast('Please choose an image file.','err');return;}
-  if(file.size>5*1024*1024){mzToast('That image is over 5 MB — please choose a smaller one.','err');return;}
+  if(file.size>15*1024*1024){mzToast('That image is too large — please choose a smaller one.','err');return;}
   let dataUrl;
-  try{dataUrl=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(file);});}
+  try{dataUrl=await avatarToJpeg(file,640,0.85);}
   catch(_){mzToast('Could not read that image — please try another.','err');return;}
   const btn=document.getElementById('avaBtn');const _lab=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Uploading…';}
   const r=await call({action:'avatar',image:dataUrl});
