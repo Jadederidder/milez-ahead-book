@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0C1426">
+<meta name="theme-color" content="#0C2340">
 <title>Milez Ahead — Home</title>
 <link rel="icon" href="milez-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,12 +14,30 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;height:100%;overflow:hidden}
   body{font-family:var(--mz-font-ui);color:var(--mz-ink);background:#0C1426}
-  :root{--frame:540px;--chrome-top:calc(12px + env(safe-area-inset-top,0px))}
+  :root{--frame:540px}
   .app{position:fixed;inset:0;max-width:var(--frame);margin:0 auto;overflow:hidden;background:#0C1426;
-       box-shadow:0 0 0 1px rgba(20,30,50,.06)}
+       display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(20,30,50,.06)}
+
+  /* ---------- TOP BANNER (persistent) — navy→teal, wordmark + avatar + greeting ---------- */
+  .topban{flex:none;position:relative;z-index:25;text-align:center;color:#fff;
+    padding:calc(13px + env(safe-area-inset-top,0px)) 16px 17px;
+    background:linear-gradient(135deg,#0C2340 0%,#143a54 52%,var(--mz-teal) 125%);
+    box-shadow:0 8px 22px rgba(6,12,26,.3)}
+  .topban .wm{font-size:12px;letter-spacing:.3em;font-weight:800;text-transform:uppercase;line-height:1}
+  .topban .wm .g{color:var(--mz-gold)}
+  .topban .ava2{margin:13px auto 11px;width:76px;height:76px;border-radius:50%;border:2.5px solid var(--mz-gold);
+    background:linear-gradient(150deg,#1b3566,#0e2547);display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:800;font-size:26px;overflow:hidden;cursor:pointer;box-shadow:0 8px 20px rgba(6,12,26,.45)}
+  .topban .ava2:active{transform:scale(.96)}
+  .topban .ava2 img{width:100%;height:100%;object-fit:cover}
+  .topban .greet2{font-size:20px;font-weight:800;line-height:1.15;display:flex;align-items:center;justify-content:center;gap:8px}
+  .topban .greet2 .ti{font-size:18px}
+
+  /* ---------- MAP AREA (the hero, fills the space between banner and tab bar) ---------- */
+  .maparea{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#0C1426}
   #map{position:absolute;inset:0;background:transparent}
   /* on-brand SATELLITE-style fallback if Google Maps can't authorise this referrer
-     (localhost / preview domains not on the key allow-list). Keeps the hero premium. */
+     (in-app webview / preview domains not on the key allow-list). Keeps the hero premium. */
   .map-fb{position:absolute;inset:0;background:
       radial-gradient(520px 380px at 20% 16%,#7a8670,transparent 62%),
       radial-gradient(500px 440px at 84% 74%,#5c6a58,transparent 62%),
@@ -30,48 +48,29 @@
       linear-gradient(90deg,rgba(236,240,230,.5) 2px,transparent 2px),
       linear-gradient(0deg,rgba(236,240,230,.32) 2px,transparent 2px);
       background-size:74px 74px,74px 74px;background-position:-24px 0}
-  .map-fb::after{content:'';position:absolute;left:-12%;right:-12%;top:46%;height:30px;transform:rotate(-8deg);
+  .map-fb::after{content:'';position:absolute;left:-12%;right:-12%;top:42%;height:30px;transform:rotate(-8deg);
       background:linear-gradient(90deg,transparent,rgba(7,201,185,.5),transparent);filter:blur(.5px);
       box-shadow:0 0 0 3px rgba(255,255,255,.18)}
   .map-fb .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%) rotate(45deg);width:24px;height:24px;
       border-radius:50% 50% 50% 0;background:var(--mz-pop);border:3px solid #fff;box-shadow:0 6px 14px rgba(8,14,30,.5)}
-  /* slim top scrim for the phone status bar over bright imagery */
-  .scrim-top{position:absolute;top:0;left:0;right:0;height:112px;pointer-events:none;z-index:5;
-    background:linear-gradient(180deg,rgba(8,14,30,.5),rgba(8,14,30,0))}
 
-  /* ---------- floating round controls (avatar top-left → menu/hub, recenter top-right) ---------- */
-  .fab{position:absolute;top:var(--chrome-top);z-index:20;border:0;cursor:pointer;padding:0;
-    display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(6,12,26,.34)}
+  /* recenter control floats top-right of the map */
+  .fab{position:absolute;z-index:20;border:0;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(6,12,26,.34)}
   .fab:active{transform:scale(.95)}
-  .fab.ava{left:16px;width:52px;height:52px;border-radius:50%;border:2.5px solid var(--mz-gold);overflow:hidden;
-    background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);font-weight:800;font-size:16px}
-  .fab.ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-  .fab.recenter{right:16px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.97)}
+  .fab.recenter{top:14px;right:14px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.97)}
   .fab.recenter svg{width:22px;height:22px;stroke:var(--mz-ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
-  /* ---------- greeting banner (idle only) — wordmark + personalised greeting ---------- */
-  .greetbar{position:absolute;top:calc(var(--chrome-top) + 3px);left:50%;transform:translateX(-50%);z-index:16;
-    display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;
-    max-width:calc(100% - 156px);padding:7px 16px;border-radius:16px;
-    background:rgba(12,20,38,.52);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(6,12,26,.3)}
-  .greetbar.hide{display:none}
-  .greetbar .wm{font-size:10px;letter-spacing:.2em;color:var(--mz-gold);font-weight:700;line-height:1}
-  .greetbar .wm b{color:#F4F1EA;font-weight:800}
-  .greetbar .greet{font-size:13.5px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
-    display:flex;align-items:center;gap:5px}
-  .greetbar .sun{color:var(--mz-gold-soft);font-size:13px}
-
   /* preview toggle (prototype only) */
-  .pvw{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--chrome-top) + 60px);z-index:18;
+  .pvw{position:absolute;left:50%;transform:translateX(-50%);top:14px;z-index:18;
     display:inline-flex;gap:3px;background:rgba(10,18,36,.82);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);
     border-radius:999px;padding:4px;box-shadow:0 6px 18px rgba(6,12,26,.4)}
   .pvw button{border:0;background:none;color:#aeb8c8;font:inherit;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;cursor:pointer}
   .pvw button.on{background:var(--mz-pop);color:var(--mz-pop-ink)}
   .pvw .tag{color:#8793a6;font-size:9px;font-weight:700;align-self:center;padding:0 6px 0 4px;letter-spacing:.1em;text-transform:uppercase}
 
-  /* live status pill (floats near top; idle has none) */
-  .pillrow{position:absolute;left:12px;right:12px;top:calc(var(--chrome-top) + 12px);z-index:17;
-    display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none}
+  /* live status pill (floats near top of the map; idle has none) */
+  .pillrow{position:absolute;left:12px;right:12px;top:14px;z-index:17;display:flex;justify-content:center;pointer-events:none}
   .spill{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;max-width:100%;
     border-radius:999px;padding:9px 13px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(6,12,26,.3)}
   .spill .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -80,10 +79,10 @@
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(7,201,185,.55)}70%{box-shadow:0 0 0 9px rgba(7,201,185,0)}100%{box-shadow:0 0 0 0 rgba(7,201,185,0)}}
   .spill.live .eta{font-family:var(--mz-font-data);font-size:12.5px;color:#cfe9e6;flex:none}
 
-  /* ---------- bottom sheet (always visible) ----------
+  /* ---------- bottom sheet (floats above the tab bar) ----------
      idle = Where to? + quick-place chips + next-trip strip
      live = driver card + Call / Message                                   */
-  .bottomstack{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30}
+  .bottomstack{position:absolute;left:12px;right:12px;bottom:12px;z-index:30}
   .sheet{background:#fff;border-radius:24px;border:1px solid var(--mz-line);
     box-shadow:0 14px 38px rgba(6,12,26,.32);padding:10px 16px 16px}
   .grab{width:40px;height:5px;border-radius:999px;background:#e2e6ec;margin:2px auto 12px}
@@ -116,13 +115,13 @@
   .stars{color:var(--mz-gold);font-size:13px;letter-spacing:1px}
   .drv-rate{font-size:12.5px;color:var(--mz-muted);margin-top:4px}
   .drv-eyebrow{font-family:var(--mz-font-data);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--mz-teal);margin-bottom:9px}
-  /* one dominant primary — JD navy, full-width, whole rectangle is the button */
+  /* Call + Message (live) */
   .primary{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;border:0;border-radius:16px;text-decoration:none;
-    padding:17px;font:inherit;font-weight:800;font-size:16.5px;cursor:pointer;background:#17233F;color:#fff;
+    padding:16px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;background:#17233F;color:#fff;
     box-shadow:0 12px 30px rgba(16,34,69,.34)}
   .primary:active{transform:translateY(1px)}
   .barrow{display:flex;gap:10px}
-  .barrow .primary{flex:1;padding:16px;font-size:15px}
+  .barrow .primary{flex:1;padding:15px;font-size:15px}
   .primary.msg{background:var(--mz-teal)}
   .primary svg{width:20px;height:20px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
   /* next-trip row (idle, tappable → trip details) */
@@ -132,6 +131,19 @@
   .nextrow .nr-when{font-weight:800;font-size:13px;color:var(--mz-ink);flex:none}
   .nextrow .nr-dest{font-size:13px;color:var(--mz-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   .nextrow .nr-chev{margin-left:auto;color:#c3c9d2;font-size:19px;flex:none;padding-left:6px}
+
+  /* ---------- shared persistent bottom tab bar (same component as profile.html) ---------- */
+  .navbar{flex:none;position:relative;width:100%;height:calc(62px + env(safe-area-inset-bottom,0px));
+    background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-top:1px solid var(--mz-line);display:flex;align-items:center;justify-content:space-around;z-index:50;
+    padding-bottom:calc(3px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 22px rgba(20,30,50,.07)}
+  .navbar a,.navbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 10px var(--mz-font-ui);color:#9aa0ac;
+    text-decoration:none;background:none;border:none;cursor:pointer;padding:0;-webkit-appearance:none;appearance:none;min-width:0}
+  .navbar .act{color:var(--mz-navy)}
+  .navbar svg.ic{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .navbar a.nbook{flex:0 0 54px;background:linear-gradient(150deg,var(--mz-navy),var(--mz-teal));color:#fff;width:50px;height:50px;
+    border-radius:50%;justify-content:center;margin-top:-20px;box-shadow:0 8px 20px rgba(13,43,70,.4);gap:0}
+  .navbar a.nbook svg.ic{width:24px;height:24px;stroke:#fff}
 
   /* ---------- trip details drawer ---------- */
   .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(10,18,36,.5)}
@@ -156,58 +168,74 @@
 </head>
 <body>
 <div class="app">
-  <div class="map-fb" aria-hidden="true"><span class="pin"></span></div>
-  <div id="map"></div>
-  <div class="scrim-top"></div>
 
-  <!-- floating round controls -->
-  <button class="fab ava" id="avaBtn" aria-label="Your profile" onclick="goHub('account')"></button>
-  <button class="fab recenter" aria-label="Recentre" onclick="recenter()">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-  </button>
+  <!-- TOP BANNER -->
+  <header class="topban">
+    <div class="wm"><span class="g">MILEZ</span> AHEAD</div>
+    <div class="ava2" id="avaBtn" role="button" aria-label="Your account" onclick="goHub('account')"></div>
+    <div class="greet2"><span id="greetName">Good day</span> <span class="ti" id="greetIcon">&#9728;</span></div>
+  </header>
 
-  <!-- greeting banner (idle) -->
-  <div class="greetbar" id="greetbar">
-    <div class="wm">MILEZ <b>AHEAD</b></div>
-    <div class="greet"><span id="greetName">Good day</span> <span class="sun">&#9728;</span></div>
-  </div>
+  <!-- MAP AREA (hero) -->
+  <div class="maparea">
+    <div class="map-fb" aria-hidden="true"><span class="pin"></span></div>
+    <div id="map"></div>
 
-  <!-- preview toggle (prototype only) -->
-  <div class="pvw" id="pvw"><span class="tag">Preview</span>
-    <button id="pvw-idle" class="on" onclick="setState('idle')">Idle</button>
-    <button id="pvw-live" onclick="setState('live')">Trip live</button>
-  </div>
+    <button class="fab recenter" aria-label="Recentre" onclick="recenter()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
 
-  <!-- live status pill -->
-  <div class="pillrow" id="pillRow"></div>
+    <!-- preview toggle (prototype only) -->
+    <div class="pvw" id="pvw"><span class="tag">Preview</span>
+      <button id="pvw-idle" class="on" onclick="setState('idle')">Idle</button>
+      <button id="pvw-live" onclick="setState('live')">Trip live</button>
+    </div>
 
-  <!-- bottom sheet (always visible) -->
-  <div class="bottomstack">
-    <div class="sheet" id="sheet">
-      <div class="grab"></div>
+    <!-- live status pill -->
+    <div class="pillrow" id="pillRow"></div>
 
-      <!-- IDLE: Where to? + quick places + next trip -->
-      <div id="idleSheet">
-        <button class="where" onclick="goBook()">
-          <span class="wic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
-          <span class="wt">Where to?</span>
-          <span class="wchev">&rsaquo;</span>
-        </button>
-        <div class="chips">
-          <button class="chip" onclick="goBook('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
-          <button class="chip" onclick="goBook('airport')"><svg viewBox="0 0 24 24"><path d="M10 5.5l4.2 7.3 5.8 1.9-1 2.9-6.8-1-3 4.9-2-.8 1-4.9-3.9-1.9 1-2 4 1 .9-7.1z"/></svg>Airport</button>
-          <button class="chip" onclick="goHub('places')"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Saved</button>
+    <!-- bottom sheet -->
+    <div class="bottomstack">
+      <div class="sheet" id="sheet">
+        <div class="grab"></div>
+
+        <!-- IDLE: Where to? + quick places + next trip -->
+        <div id="idleSheet">
+          <button class="where" onclick="goBook()">
+            <span class="wic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+            <span class="wt">Where to?</span>
+            <span class="wchev">&rsaquo;</span>
+          </button>
+          <div class="chips">
+            <button class="chip" onclick="goBook('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
+            <button class="chip" onclick="goBook('airport')"><svg viewBox="0 0 24 24"><path d="M10 5.5l4.2 7.3 5.8 1.9-1 2.9-6.8-1-3 4.9-2-.8 1-4.9-3.9-1.9 1-2 4 1 .9-7.1z"/></svg>Airport</button>
+            <button class="chip" onclick="goHub('places')"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Saved</button>
+          </div>
+          <div id="nextLine"></div>
         </div>
-        <div id="nextLine"></div>
-      </div>
 
-      <!-- LIVE: driver card + Call / Message -->
-      <div id="liveSheet" style="display:none">
-        <div id="sheetTop"></div>
-        <div id="barPrimary"></div>
+        <!-- LIVE: driver card + Call / Message -->
+        <div id="liveSheet" style="display:none">
+          <div id="sheetTop"></div>
+          <div id="barPrimary"></div>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- SHARED PERSISTENT BOTTOM TAB BAR -->
+  <nav class="navbar">
+    <button type="button" id="nav-home" class="nbtn act" aria-current="page" onclick="setState('idle')">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Home</button>
+    <button type="button" id="nav-trips" class="nbtn" onclick="goHub('trips')">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 12h6"/></svg>Trips</button>
+    <a class="nbook" href="#" onclick="goBook();return false" aria-label="Book a trip">
+      <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18M12 13v5M9.5 15.5h5"/></svg></a>
+    <button type="button" id="nav-statement" class="nbtn" onclick="goHub('statement')">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 13h7M9 17h7"/></svg>Statement</button>
+    <button type="button" id="nav-account" class="nbtn" onclick="goHub('account')">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Account</button>
+  </nav>
 
   <!-- trip details drawer -->
   <div class="modal" id="trip"><div class="mdlg">
@@ -274,6 +302,7 @@ function greetName(full){ if(!full)return '';
     return title+(rest.length?' '+rest.join(' '):''); }
   return t[0]; }
 function partOfDay(){ const h=new Date().getHours(); return h<12?'Good morning':(h<17?'Good afternoon':'Good evening'); }
+function greetGlyph(){ return new Date().getHours()<17 ? '☀' : '☾'; }  // sun by day, crescent moon evening
 function upcoming(t){ if(!t||!t.trip_date)return false; if(['completed','cancelled','no_show'].includes(t.status))return false;
   const d=new Date((t.trip_date)+'T'+((t.pickup_time||'23:59')).slice(0,5)+':00+02:00'); return d.getTime()>Date.now()-3*3600e3; }
 function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
@@ -363,7 +392,7 @@ function drawLive(d,fit){
       if(!_ds)_ds=new google.maps.DirectionsService();
       _ds.route({origin:pos,destination:dest,travelMode:'DRIVING'},(res,s)=>{ if(s==='OK'&&res.routes[0])setRoute(res.routes[0].overview_path); });
     }
-    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); _map.fitBounds(b,{top:150,bottom:320,left:60,right:60}); }
+    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); _map.fitBounds(b,{top:60,bottom:240,left:50,right:50}); }
   } else if(dest&&fit){ _map.panTo(dest); _map.setZoom(14); }
 }
 
@@ -468,25 +497,23 @@ function closeTrip(){ el('trip').classList.remove('on'); }
 el('trip').addEventListener('click',e=>{ if(e.target.id==='trip')closeTrip(); });
 
 /* ---------- state ----------
-   The idle/live switch drives THREE independent things and must never depend on
-   the preview-only toggle (#pvw is removed for real members), so every pvw touch
-   is null-guarded. */
+   The idle/live switch drives the sheet + map; it must never depend on the
+   preview-only toggle (#pvw is removed for real members), so every pvw touch is
+   null-guarded. The top banner + bottom tab bar are persistent across states. */
 function setState(s){
   _state=s;
   const pi=el('pvw-idle'), pl=el('pvw-live');
   if(pi)pi.classList.toggle('on',s==='idle');
   if(pl)pl.classList.toggle('on',s==='live');
   if(s==='live'&&!_live&&PREVIEW)_live=DEMO_LIVE;
-  const idle=el('idleSheet'), live=el('liveSheet'), gb=el('greetbar');
+  const idle=el('idleSheet'), live=el('liveSheet');
   if(s==='live'){
-    if(gb)gb.classList.add('hide');
     if(idle)idle.style.display='none';
     if(live)live.style.display='';
     renderPills(); renderBar(); paintLiveSheet(_live);
     if(_ready)drawLive(_live,true);
     if(_livePoll())startPoll();
   }else{
-    if(gb)gb.classList.remove('hide');
     if(live)live.style.display='none';
     if(idle)idle.style.display='';
     renderPills(); renderNextRow();
@@ -516,7 +543,8 @@ function goHelp(){ location.href=WA; }
 function paintAva(node,p){ if(!node)return; if(p&&p.avatar_url){node.innerHTML='<img src="'+esc(p.avatar_url)+'" alt="" onerror="this.outerHTML=\''+esc(initials2(p.full_name))+'\'">';}
   else node.textContent=initials2(p&&p.full_name); }
 function paintGreet(){ const p=(_data&&_data.profile)||{}; const n=greetName(p.full_name);
-  const g=el('greetName'); if(g)g.textContent=partOfDay()+(n?', '+n:''); }
+  const g=el('greetName'); if(g)g.textContent=partOfDay()+(n?', '+n:'');
+  const ic=el('greetIcon'); if(ic)ic.textContent=greetGlyph(); }
 function paintTop(){ const p=(_data&&_data.profile)||{}; paintAva(el('avaBtn'),p); paintGreet(); }
 
 /* ---------- boot ---------- */
