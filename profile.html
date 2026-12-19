@@ -244,7 +244,17 @@ async function load(){
   const p=r.profile;
   const _hr=new Date().getHours();
   const _part=_hr<12?'Good morning':_hr<18?'Good afternoon':'Good evening';
-  document.getElementById('sub').textContent=(p.full_name?_part+', '+p.full_name.split(' ')[0]:_part)+(_hr<18?' ☀️':' 🌙');
+  const _emoji=_hr<18?' ☀️':' 🌙';
+  // Formal house naming ("Mr <surname>"), built so a missing/blank surname can
+  // NEVER produce a dangling title ("Good morning, Mr ☀️"). Surname = the words
+  // after the first in full_name (handles "de Ridder", "van der Merwe"); a
+  // single-word or empty name yields no surname, so we greet without a title.
+  // A salutation from the profile (p.title) wins over the "Mr" default where the
+  // backend provides one, so the greeting isn't hard-locked to "Mr".
+  const _parts=((p&&p.full_name)||'').trim().split(/\s+/).filter(Boolean);
+  const _surname=_parts.length>1?_parts.slice(1).join(' '):'';
+  const _title=(p&&p.title)?String(p.title).trim():'Mr';
+  document.getElementById('sub').textContent=_part+(_surname?', '+_title+' '+_surname:'')+_emoji;
   if(r.credits){const b=document.getElementById('bal');b.style.display='inline-block';b.textContent=`🎟 ${r.credits.left}/${r.credits.total}`;b.title=`${r.credits.left} of ${r.credits.total} rides left`;}
   window._data=r;
   render(p,r.trips||[],r.places||[]);
@@ -589,15 +599,24 @@ function render(p,trips,places){
     </div>
 
     <nav class="navbar">
-      <button type="button" class="act" onclick="window.scrollTo({top:0,behavior:'smooth'})">${IC.home}Home</button>
-      <button type="button" onclick="openSec('trips')">${IC.case}Trips</button>
+      <button type="button" id="nav-home" class="nbtn act" aria-current="page" onclick="closeSec()">${IC.home}Home</button>
+      <button type="button" id="nav-trips" class="nbtn" onclick="openSec('trips')">${IC.case}Trips</button>
       <a class="nbook" href="book.html?s=${encodeURIComponent(TOKEN)}" aria-label="Book a trip">${IC.book}</a>
-      <button type="button" onclick="openSec('statement')">${IC.doc}Statement</button>
-      <button type="button" onclick="openSec('details')">${IC.person}Account</button>
+      <button type="button" id="nav-statement" class="nbtn" onclick="openSec('statement')">${IC.doc}Statement</button>
+      <button type="button" id="nav-account" class="nbtn" onclick="openSec('details')">${IC.person}Account</button>
     </nav>
   `);
 }
 function toggleSec(k){const el=document.getElementById('sec-'+k);if(el)el.style.display=el.style.display==='none'?'block':'none';}
+// Light the bottom-tab matching the live view. Sections map to tabs; 'home'
+// (nothing open) lights Home. A section with no tab (e.g. places, opened from a
+// tile) lights none, which is honest — the user isn't on a tab-bar destination.
+function setNav(view){
+  const map={home:'nav-home',trips:'nav-trips',statement:'nav-statement',details:'nav-account'};
+  document.querySelectorAll('.navbar .nbtn').forEach(b=>{b.classList.remove('act');b.removeAttribute('aria-current');});
+  const el=map[view]&&document.getElementById(map[view]);
+  if(el){el.classList.add('act');el.setAttribute('aria-current','page');}
+}
 function openSec(k){
   const target=document.getElementById('sec-'+k); if(!target) return;
   const wasOpen=target.style.display!=='none';
@@ -607,6 +626,9 @@ function openSec(k){
     target.style.display='block';
     const tl=document.getElementById('tile-'+k); if(tl){tl.style.borderColor='var(--teal)';tl.style.boxShadow='0 0 0 2px rgba(12,139,134,.18)';}
     target.scrollIntoView({behavior:'smooth',block:'start'});
+    setNav(k);
+  } else {
+    setNav('home');
   }
 }
 function bookAgain(i){
@@ -838,6 +860,7 @@ function mzConfirm(opts){
 function closeSec(){
   document.querySelectorAll('.sec').forEach(el=>{el.style.display='none';});
   document.querySelectorAll('[id^="tile-"]').forEach(el=>{el.style.borderColor='var(--line)';el.style.boxShadow='0 1px 2px rgba(20,30,50,.05)';});
+  setNav('home');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function show(html){document.getElementById('main').innerHTML=html;}
