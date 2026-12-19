@@ -405,7 +405,7 @@ function recovery(kind){
     <h2 class="si-h">${expired?'Your link has expired':'Welcome back to Milez Ahead'}</h2>
     <div class="si-rule"></div>
     <p class="si-lead">You're in the right place — this is the genuine Milez Ahead trips page. For your privacy it opens only from the personal link we send you${expired?', and the code on this one has timed out':''}. Tap below and we'll send you a fresh one straight away.</p>
-    ${APP_LOGIN?`<button type="button" class="si-cta" onclick="showSignIn()">Sign in with my number</button>`:''}
+    ${APP_LOGIN_LIVE?`<button type="button" class="si-cta" onclick="showSignIn()">Sign in with my number</button>`:''}
     <a class="si-wa" href="${WA_ASK}">💬 Send my link on WhatsApp</a>
     <a class="si-ghost" href="tel:+${WA_NUM}">Call the control room</a>
     <p class="si-foot">We only ever send a one-time code to your own number — never a password or card details on this page.</p>
