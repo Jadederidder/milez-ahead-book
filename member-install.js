@@ -51,6 +51,28 @@
     if (el) el.remove();
   }
 
+  // The member's secure link, token-carrying, for the hop out of an in-app browser
+  // into Chrome/Safari where a PWA can actually be installed. The token lives in
+  // the fragment (profile.html keeps it there while in an in-app browser and reads
+  // it on arrival), so pasting this into a real browser lands the member signed in
+  // — the reliable escape from the WhatsApp install dead-loop.
+  function mzLink() {
+    var tok = '';
+    try { tok = localStorage.getItem('mz_s') || ''; } catch (e) {}
+    var base = location.origin + location.pathname;
+    return tok ? base + '#s=' + encodeURIComponent(tok) : location.href;
+  }
+  function fallbackCopy(text, done) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      document.execCommand('copy'); ta.remove();
+      if (done) done();
+    } catch (e) {}
+  }
+
   function injectStyle() {
     if (document.getElementById('mzInstallCSS')) return;
     var s = document.createElement('style');
@@ -65,7 +87,7 @@
       '#mzInstall .mzi-ic{font-size:22px;line-height:1;flex:0 0 auto}' +
       '#mzInstall .mzi-tx{flex:1;min-width:0;font-size:12.5px;line-height:1.38;color:#141E32}' +
       '#mzInstall .mzi-tx b{font-weight:700}' +
-      '#mzInstall #mzInstallGo{flex:0 0 auto;background:var(--mz-pop-grad,linear-gradient(135deg,#0ED8C6,#06AEA0));' +
+      '#mzInstall #mzInstallGo,#mzInstall #mzInstallCopy{flex:0 0 auto;background:var(--mz-pop-grad,linear-gradient(135deg,#0ED8C6,#06AEA0));' +
       'color:var(--mz-pop-ink,#06352F);font-weight:800;border:none;border-radius:11px;padding:9px 15px;' +
       'font-size:13px;cursor:pointer;white-space:nowrap}' +
       '#mzInstall .mzi-x{flex:0 0 auto;background:none;border:none;font-size:22px;line-height:1;' +
@@ -84,11 +106,15 @@
       msg = 'Save the <b>Milez</b> app for one-tap trips.';
       action = '<button id="mzInstallGo" type="button">Install app</button>';
     } else if (mode === 'ios') {
-      msg = inWhatsApp
-        ? 'Save the app: tap <b>•••</b> → <b>Open in Safari</b>, then Share&nbsp;⬆ → <b>Add&nbsp;to&nbsp;Home&nbsp;Screen</b>.'
-        : 'Save the <b>Milez</b> app: tap Share&nbsp;⬆ → <b>Add&nbsp;to&nbsp;Home&nbsp;Screen</b>.';
+      if (inWhatsApp) {
+        msg = 'To save the app, open this in <b>Safari</b> first — tap <b>•••</b> → <b>Open in Safari</b>, then Share&nbsp;⬆ → <b>Add&nbsp;to&nbsp;Home&nbsp;Screen</b>.';
+        action = '<button id="mzInstallCopy" type="button">Copy my link</button>';
+      } else {
+        msg = 'Save the <b>Milez</b> app: tap Share&nbsp;⬆ → <b>Add&nbsp;to&nbsp;Home&nbsp;Screen</b>.';
+      }
     } else if (mode === 'androidWa') {
-      msg = 'Save the app: tap <b>⋮</b> → <b>Open in Chrome</b>, then <b>Add&nbsp;to&nbsp;Home&nbsp;screen</b>.';
+      msg = 'To save the app, open this in <b>Chrome</b> first — tap <b>⋮</b> → <b>Open in Chrome</b>, then <b>Add&nbsp;to&nbsp;Home&nbsp;screen</b>.';
+      action = '<button id="mzInstallCopy" type="button">Copy my link</button>';
     }
 
     var bar = document.createElement('div');
@@ -109,6 +135,18 @@
         if (!deferredPrompt) return;
         deferredPrompt.prompt();
         deferredPrompt.userChoice.then(function () { deferredPrompt = null; dismiss(); });
+      });
+    }
+    var cp = document.getElementById('mzInstallCopy');
+    if (cp) {
+      cp.addEventListener('click', function () {
+        var link = mzLink();
+        var done = function () { cp.textContent = '✓ Link copied'; };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(done, function () { fallbackCopy(link, done); });
+          } else { fallbackCopy(link, done); }
+        } catch (e) { fallbackCopy(link, done); }
       });
     }
   }
