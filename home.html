@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF2F7">
+<title>Milez Ahead — Home</title>
+<link rel="icon" href="milez-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="member-tokens.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{font-family:var(--mz-font-ui);color:var(--mz-ink);background:var(--mz-canvas-cool)}
+  :root{--frame:540px;--chrome-top:calc(14px + env(safe-area-inset-top,0px))}
+  /* ---- app frame (phone-width, centred on desktop preview) ---- */
+  .app{position:fixed;inset:0;max-width:var(--frame);margin:0 auto;overflow:hidden;background:var(--mz-canvas-cool);
+       box-shadow:0 0 0 1px rgba(20,30,50,.04)}
+  #map{position:absolute;inset:0;background:#e9edf2}
+  /* on-brand fallback if Google Maps can't authorise this referrer (localhost /
+     preview domains not on the key allow-list). Keeps the hero looking premium. */
+  .map-fb{position:absolute;inset:0;background:
+      radial-gradient(1200px 600px at 70% -10%,#fbfdff,transparent 60%),
+      linear-gradient(160deg,#eef3f8 0%,#e6edf4 55%,#dfe9f1 100%)}
+  .map-fb::before{content:'';position:absolute;inset:0;opacity:.5;background-image:
+      linear-gradient(90deg,rgba(150,170,195,.25) 1.5px,transparent 1.5px),
+      linear-gradient(0deg,rgba(150,170,195,.18) 1.5px,transparent 1.5px);
+      background-size:68px 68px,68px 68px;background-position:-20px 0}
+  .map-fb::after{content:'';position:absolute;left:-10%;right:-10%;top:42%;height:34px;transform:rotate(-7deg);
+      background:linear-gradient(90deg,transparent,rgba(7,201,185,.22),transparent);filter:blur(1px)}
+  .map-fb .pin{position:absolute;left:50%;top:48%;transform:translate(-50%,-100%);width:22px;height:22px;border-radius:50% 50% 50% 0;
+      background:var(--mz-pop);border:3px solid #fff;box-shadow:0 4px 10px rgba(16,34,69,.3);rotate:45deg}
+  /* top scrim so white chrome stays legible over a busy map */
+  .scrim-top{position:absolute;top:0;left:0;right:0;height:160px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(238,242,247,.92),rgba(238,242,247,.0));z-index:5}
+  /* ---- floating chrome ---- */
+  .chrome-ava{position:absolute;top:var(--chrome-top);left:14px;z-index:20;width:46px;height:46px;border-radius:50%;
+    border:2px solid var(--mz-gold);background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);
+    font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;
+    box-shadow:0 2px 6px rgba(16,34,69,.28),0 0 0 4px rgba(255,255,255,.75)}
+  .chrome-ava img{width:100%;height:100%;object-fit:cover}
+  .chrome-right{position:absolute;top:var(--chrome-top);right:14px;z-index:20;display:flex;flex-direction:column;gap:9px}
+  .cbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--mz-line);background:rgba(255,255,255,.96);
+    color:var(--mz-ink);display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 2px 8px rgba(20,30,50,.12)}
+  .cbtn:active{transform:scale(.95)}
+  .cbtn svg{width:21px;height:21px;stroke:var(--mz-ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .czoom{display:flex;flex-direction:column;border-radius:14px;overflow:hidden;border:1px solid var(--mz-line);
+    background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(20,30,50,.12)}
+  .czoom button{width:44px;height:38px;border:0;background:none;font-size:20px;font-weight:600;color:var(--mz-ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .czoom button:first-child{border-bottom:1px solid var(--mz-line)}
+  .czoom button:active{background:#eef2f7}
+  /* status pill (live) */
+  .statuspill{position:absolute;top:var(--chrome-top);left:50%;transform:translateX(-50%);z-index:19;
+    display:none;align-items:center;gap:9px;background:var(--mz-ink);color:#fff;border-radius:999px;
+    padding:9px 15px 9px 12px;box-shadow:0 6px 20px rgba(16,34,69,.3);max-width:70%}
+  .statuspill .dot{width:9px;height:9px;border-radius:50%;background:var(--mz-pop);flex:none;box-shadow:0 0 0 0 rgba(7,201,185,.6);animation:pulse 1.8s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(7,201,185,.55)}70%{box-shadow:0 0 0 10px rgba(7,201,185,0)}100%{box-shadow:0 0 0 0 rgba(7,201,185,0)}}
+  .statuspill b{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .statuspill .eta{font-family:var(--mz-font-data);font-size:13px;color:#cfe9e6;white-space:nowrap}
+  /* ---- bottom sheet ---- */
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:30;max-width:var(--frame);margin:0 auto;
+    background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -10px 34px rgba(16,34,69,.16);
+    padding:8px 18px calc(84px + env(safe-area-inset-bottom,0px));transition:transform .34s cubic-bezier(.22,.61,.36,1)}
+  .grab{width:40px;height:5px;border-radius:999px;background:#d7dde6;margin:4px auto 12px}
+  .eyebrow{font-family:var(--mz-font-data);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--mz-muted)}
+  /* idle: where-to */
+  .whereto{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;
+    background:#fff;border:1.5px solid var(--mz-line);border-radius:16px;padding:15px 16px;margin:2px 0 13px;
+    box-shadow:0 6px 18px rgba(20,30,50,.07);font:inherit;color:var(--mz-ink)}
+  .whereto .mag{width:22px;height:22px;flex:none;stroke:var(--mz-pop-ink);stroke-width:2.4;fill:none}
+  .whereto .wt-lead{display:block;font-weight:800;font-size:17px}
+  .whereto .wt-sub{display:block;font-size:12.5px;color:var(--mz-muted);margin-top:2px;line-height:1.3}
+  .whereto .wt-go{margin-left:auto;background:var(--mz-pop-grad);color:var(--mz-pop-ink);border-radius:999px;font-weight:800;font-size:13px;padding:8px 14px}
+  .chips{display:flex;gap:9px;overflow-x:auto;padding:1px 0 3px;margin-bottom:4px;-ms-overflow-style:none;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--mz-line);
+    border-radius:999px;padding:9px 14px;font-weight:700;font-size:13.5px;color:var(--mz-ink);cursor:pointer;box-shadow:0 1px 2px rgba(20,30,50,.05)}
+  .chip svg{width:15px;height:15px;stroke:var(--mz-teal);stroke-width:2;fill:none}
+  .chip:active{background:#f4f7fb}
+  .nextstrip{display:flex;align-items:center;gap:11px;margin-top:13px;padding:12px 14px;border-radius:14px;
+    background:linear-gradient(120deg,#f3f7fb,#eef2f7);border:1px solid var(--mz-line);cursor:pointer}
+  .nextstrip .ns-ic{width:34px;height:34px;flex:none;border-radius:10px;background:var(--mz-ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+  .nextstrip .ns-l{font-family:var(--mz-font-data);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--mz-muted)}
+  .nextstrip .ns-v{font-weight:700;font-size:14px;margin-top:1px}
+  .nextstrip .ns-go{margin-left:auto;color:var(--mz-muted);font-size:20px}
+  /* live: driver card */
+  .drv{display:flex;align-items:center;gap:13px;margin:4px 0 14px}
+  .drv-av{width:58px;height:58px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,#1b3566,#0e2547);
+    color:var(--mz-ivory);font-weight:800;font-size:21px;display:flex;align-items:center;justify-content:center;border:2px solid var(--mz-gold)}
+  .drv-av img{width:100%;height:100%;object-fit:cover}
+  .drv-name{font-weight:800;font-size:18px;line-height:1.15}
+  .drv-meta{font-size:13px;color:var(--mz-muted);margin-top:2px}
+  .drv-plate{font-family:var(--mz-font-data);font-weight:600;font-size:12.5px;letter-spacing:.06em;color:var(--mz-ink);
+    background:#eef2f7;border:1px solid var(--mz-line);border-radius:7px;padding:2px 7px;display:inline-block;margin-top:6px}
+  .stars{color:var(--mz-gold);font-size:13px;letter-spacing:1px}
+  .drv-rate{font-size:12.5px;color:var(--mz-muted);margin-top:4px}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+  .act{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px;font-weight:800;font-size:14.5px;cursor:pointer;text-decoration:none;border:0;font-family:inherit}
+  .act.call{background:var(--mz-pop-grad);color:var(--mz-pop-ink)}
+  .act.share{background:#fff;border:1.5px solid var(--mz-line);color:var(--mz-ink)}
+  .act svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}
+  .drawer{margin-top:14px;border-top:1px solid var(--mz-line);padding-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+  .dact{background:#f6f8fb;border:1px solid var(--mz-line);border-radius:12px;padding:11px 6px;text-align:center;font-weight:700;font-size:12.5px;color:var(--mz-ink);cursor:pointer}
+  .dact svg{width:17px;height:17px;display:block;margin:0 auto 5px;stroke:var(--mz-ink);stroke-width:2;fill:none}
+  .dact:active{background:#eef2f7}
+  /* ---- bottom nav ---- */
+  .navbar{position:absolute;left:0;right:0;bottom:0;z-index:40;max-width:var(--frame);margin:0 auto;
+    height:calc(64px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.97);backdrop-filter:blur(8px);
+    border-top:1px solid var(--mz-line);display:flex;align-items:center;justify-content:space-around;
+    padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -6px 22px rgba(20,30,50,.08)}
+  .nbtn{flex:1;background:none;border:0;cursor:pointer;color:var(--mz-muted);font:inherit;font-size:10.5px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0}
+  .nbtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none}
+  .nbtn.on{color:var(--mz-pop-ink)}
+  .nbtn.on svg{stroke:var(--mz-teal)}
+  /* ---- menu / sheets (modal) ---- */
+  .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(16,26,48,.42)}
+  .modal.on{display:flex}
+  .mdlg{width:100%;max-width:var(--frame);background:#fff;border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom,0px));
+    transform:translateY(16px);animation:rise .28s ease-out forwards}
+  @keyframes rise{to{transform:translateY(0)}}
+  .menu-head{display:flex;align-items:center;gap:13px;padding:6px 2px 14px;border-bottom:1px solid var(--mz-line);margin-bottom:8px}
+  .menu-av{width:52px;height:52px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,#1b3566,#0e2547);color:var(--mz-ivory);font-weight:800;font-size:19px;display:flex;align-items:center;justify-content:center;border:2px solid var(--mz-gold)}
+  .menu-av img{width:100%;height:100%;object-fit:cover}
+  .menu-name{font-weight:800;font-size:17px}
+  .menu-sub{font-size:12.5px;color:var(--mz-muted);margin-top:2px}
+  .mitem{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:none;border:0;cursor:pointer;
+    font:inherit;font-size:15.5px;font-weight:600;color:var(--mz-ink);padding:14px 4px;border-bottom:1px solid #f1f1ee;text-decoration:none}
+  .mitem:last-of-type{border-bottom:0}
+  .mitem svg{width:21px;height:21px;flex:none;stroke:var(--mz-teal);stroke-width:2;fill:none}
+  .mitem .m-sub{display:block;font-size:12px;color:var(--mz-muted);font-weight:500;margin-top:2px}
+  .mitem.danger{color:#c0392b}.mitem.danger svg{stroke:#c0392b}
+  .mitem .chev{margin-left:auto;color:#c3c9d2;font-size:18px}
+  .mclose{display:block;width:100%;margin-top:10px;background:#f6f8fb;border:1px solid var(--mz-line);border-radius:14px;padding:13px;font-weight:800;font-size:14px;color:var(--mz-ink);cursor:pointer}
+  /* preview toggle (prototype only) */
+  .pvw{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--chrome-top) + 58px);z-index:18;
+    display:inline-flex;gap:3px;background:rgba(16,26,48,.9);border-radius:999px;padding:4px;box-shadow:0 4px 14px rgba(16,26,48,.3)}
+  .pvw button{border:0;background:none;color:#aeb8c8;font:inherit;font-size:11px;font-weight:800;padding:5px 12px;border-radius:999px;cursor:pointer}
+  .pvw button.on{background:var(--mz-pop);color:var(--mz-pop-ink)}
+  .pvw .tag{color:#6b7686;font-size:9px;font-weight:700;align-self:center;padding:0 6px 0 4px;letter-spacing:.1em;text-transform:uppercase}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:120px;z-index:200;background:var(--mz-ink);color:#fff;
+    padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86%;text-align:center}
+  .toast.on{opacity:1}
+  @media (max-width:360px){.drawer{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="map"></div>
+  <div class="scrim-top"></div>
+
+  <button class="chrome-ava" id="avaBtn" aria-label="Your account" onclick="openMenu()"></button>
+  <div class="chrome-right">
+    <button class="cbtn" id="recenter" aria-label="Recentre" onclick="recenter()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+    </button>
+    <div class="czoom"><button aria-label="Zoom in" onclick="zoom(1)">+</button><button aria-label="Zoom out" onclick="zoom(-1)">−</button></div>
+  </div>
+
+  <div class="statuspill" id="statusPill"><span class="dot"></span><b id="spName">Your driver</b><span class="eta" id="spEta"></span></div>
+
+  <div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+
+  <div class="pvw" id="pvw"><span class="tag">Preview</span>
+    <button id="pvw-idle" class="on" onclick="setState('idle')">Idle</button>
+    <button id="pvw-live" onclick="setState('live')">Trip live</button>
+  </div>
+
+  <nav class="navbar">
+    <button class="nbtn on"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9h14v-9"/></svg>Home</button>
+    <button class="nbtn" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/></svg>Trips</button>
+    <button class="nbtn" onclick="goHub('statement')"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M9.5 12h5M9.5 15.5h5"/></svg>Statement</button>
+    <button class="nbtn" onclick="goHub('details')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/></svg>Account</button>
+  </nav>
+
+  <div class="modal" id="menu"><div class="mdlg">
+    <div class="menu-head">
+      <div class="menu-av" id="menuAv"></div>
+      <div><div class="menu-name" id="menuName">Your profile</div><div class="menu-sub" id="menuSub"></div></div>
+    </div>
+    <a class="mitem" id="mi-profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/></svg><span>Profile &amp; photo<span class="m-sub">Name, photo, details</span></span><span class="chev">›</span></a>
+    <a class="mitem" id="mi-places"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.3A6.5 6.5 0 0 1 18.5 10.7C18.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/></svg><span>My places<span class="m-sub">Home, work, saved</span></span><span class="chev">›</span></a>
+    <a class="mitem" id="mi-gift"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11M12 9S9 4.5 7 6.5 10 9 12 9ZM12 9s3-4.5 5-2.5S14 9 12 9Z"/></svg><span>Gift a trip<span class="m-sub">Send a journey to someone</span></span><span class="chev">›</span></a>
+    <a class="mitem" id="mi-call"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg><span>Call me back<span class="m-sub">A consultant will phone you</span></span><span class="chev">›</span></a>
+    <a class="mitem" id="mi-wa"><svg viewBox="0 0 24 24"><path d="M4 20l1.6-4A8 8 0 1 1 9 18.4L4 20Z"/></svg><span>Chat on WhatsApp<span class="m-sub">Message the concierge</span></span><span class="chev">›</span></a>
+    <button class="mitem danger" id="mi-logout" onclick="logOut()"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span>Log out</span></button>
+    <button class="mclose" onclick="closeMenu()">Close</button>
+  </div></div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
+const TRACK='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
+const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
+const WA='https://wa.me/27799722798';
+const CALL='+27799722798';
+const SA_CENTER={lat:-26.14,lng:28.04}; // Jozi fallback
+const Q=new URLSearchParams(location.search);
+const TOKEN=Q.get('s')||new URLSearchParams(location.hash.slice(1)).get('s')||'';
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const el=id=>document.getElementById(id);
+let _map,_ready,_me,_meMarker,_drvMarker,_dir,_ds,_state='idle',_data=null,_live=null,_timer,_lastDrv=null;
+
+function toast(m){const t=el('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
+
+/* ---------- data ---------- */
+async function call(payload){
+  try{const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN,...payload})});return await r.json();}
+  catch(_){return null;}
+}
+function firstName(full){if(!full)return '';const p=full.trim().split(/\s+/).filter(w=>!/^(mr|mrs|ms|dr|prof|mnr|me|dr\.)$/i.test(w)&&w.length>1);return (p[p.length-1]||full).replace(/[^A-Za-z\-'].*$/,'')||full;}
+function initials(full){if(!full)return 'M';const p=full.trim().split(/\s+/).filter(w=>!/^(mr|mrs|ms|dr|prof|mnr|me)$/i.test(w));return (p[p.length-1]||full).slice(0,1).toUpperCase();}
+const CHANGEABLE=['captured','awaiting_driver','driver_assigned','driver_confirmed','enroute','arrived'];
+function upcoming(t){ if(!t||!t.trip_date)return false; if(['completed','cancelled','no_show'].includes(t.status))return false;
+  const d=new Date((t.trip_date)+'T'+((t.pickup_time||'23:59')).slice(0,5)+':00+02:00'); return d.getTime()>Date.now()-3*3600e3; }
+function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
+  (a.trip_date+(a.pickup_time||'')).localeCompare(b.trip_date+(b.pickup_time||'')))[0]||null; }
+function isToday(t){ if(!t)return false; const d=new Date(); const s=d.toISOString().slice(0,10); return t.trip_date===s; }
+function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
+
+/* ---------- map ---------- */
+let _mapFailed=false;
+window.gm_authFailure=function(){ mapFallback(); };
+function mapFallback(){ if(_mapFailed)return; _mapFailed=true; const m=el('map'); if(m){m.innerHTML='<div class="map-fb"><span class="pin"></span></div>';} }
+function loadMaps(){ if(!MAPS_KEY){mapFallback();return;} const s=document.createElement('script');s.async=true;
+  s.src='https://maps.googleapis.com/maps/api/js?key='+MAPS_KEY;s.onload=()=>{_ready=true;initMap();};s.onerror=mapFallback;document.head.appendChild(s);
+  setTimeout(()=>{ if(!_ready)mapFallback(); },6000); }
+function mapStyle(){ return [
+  {featureType:'poi',stylers:[{visibility:'off'}]},
+  {featureType:'transit',stylers:[{visibility:'off'}]},
+  {featureType:'road',elementType:'labels.icon',stylers:[{visibility:'off'}]},
+  {featureType:'water',stylers:[{color:'#d9e6f2'}]},
+  {featureType:'landscape',stylers:[{color:'#f3f5f8'}]},
+  {featureType:'road.highway',elementType:'geometry',stylers:[{color:'#ffffff'}]},
+]; }
+function initMap(){
+  if(!_ready)return;
+  _map=new google.maps.Map(el('map'),{center:_me||SA_CENTER,zoom:_me?15:11,disableDefaultUI:true,gestureHandling:'greedy',
+    clickableIcons:false,styles:mapStyle()});
+  _dir=new google.maps.DirectionsRenderer({map:_map,suppressMarkers:true,preserveViewport:true,
+    polylineOptions:{strokeColor:'#07C9B9',strokeWeight:6,strokeOpacity:.95}});
+  placeMe();
+  if(_state==='live')drawLive(_live,true);
+}
+function placeMe(){ if(!_map||!_me)return;
+  const icon={path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3};
+  if(!_meMarker)_meMarker=new google.maps.Marker({map:_map,position:_me,icon,zIndex:50,title:'You'});
+  else _meMarker.setPosition(_me);
+}
+function locate(){
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(p=>{_me={lat:p.coords.latitude,lng:p.coords.longitude};
+    if(_map&&_state!=='live'){_map.setCenter(_me);_map.setZoom(15);} placeMe();},()=>{},{enableHighAccuracy:true,timeout:7000});
+}
+function recenter(){ if(!_map)return;
+  if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){_map.panTo({lat:_live.driver.lat,lng:_live.driver.lng});_map.setZoom(14);}
+  else if(_me){_map.panTo(_me);_map.setZoom(15);} else locate(); }
+function zoom(d){ if(_map)_map.setZoom(_map.getZoom()+d); }
+
+/* live map: driver marker + route (reuses the track model: move marker every poll,
+   only re-request directions when the driver moved materially — Directions is paid). */
+function hav(a,b){ if(!a||!b)return 1e9; const R=6371e3,r=x=>x*Math.PI/180;
+  const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(s)); }
+function drawLive(d,fit){
+  if(!_map||!d)return;
+  const drv=d.driver||{};
+  if(drv.lat!=null&&drv.lng!=null){
+    const pos={lat:drv.lat,lng:drv.lng};
+    const icon={path:'M 0,-1 C .55,-1 1,-.55 1,0 1,.55 .55,1 0,1 -.55,1 -1,.55 -1,0 -1,-.55 -.55,-1 0,-1 z',scale:11,
+      fillColor:'#07C9B9',fillOpacity:1,strokeColor:'#06352F',strokeWeight:2.5};
+    if(!_drvMarker)_drvMarker=new google.maps.Marker({map:_map,position:pos,icon,zIndex:99,title:drv.name||'Your driver'});
+    else _drvMarker.setPosition(pos);
+    const moved=!_lastDrv||hav(_lastDrv,pos)>150;
+    const dest=d.route&&d.route.pickup;
+    if(moved&&dest){ _lastDrv=pos;
+      if(!_ds)_ds=new google.maps.DirectionsService();
+      _ds.route({origin:pos,destination:dest,travelMode:'DRIVING'},(res,s)=>{ if(s==='OK'){_dir.setDirections(res);} });
+    }
+    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); _map.fitBounds(b,{top:120,bottom:300,left:60,right:60}); }
+  } else if(d.route&&d.route.pickup&&fit){ _map.panTo(d.route.pickup); _map.setZoom(14); }
+}
+
+/* ---------- live feed ---------- */
+async function pollLive(tok){
+  if(!tok){return;}
+  try{const r=await fetch(TRACK+'?token='+encodeURIComponent(tok));const d=await r.json();
+    if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live);} }catch(_){ }
+}
+function normLive(d){ // map the track fn shape → the sheet's shape
+  const dv=d.driver||{};
+  return { driver:{ name:dv.name, phone:dv.phone, photo:dv.photo, reg:dv.reg,
+      vehicle:dv.vehicleDesc||dv.vehicle, rating:dv.rating, ratingCount:dv.ratingCount, lat:dv.lat, lng:dv.lng, live:dv.live },
+    route:d.route||{}, eta:d.eta, status:d.statusLabel||'', cancelled:d.cancelled };
+}
+
+/* ---------- sheet rendering ---------- */
+function paintIdle(){
+  const p=(_data&&_data.profile)||{};
+  const nx=_data?pickNext(_data.trips):null;
+  const strip = nx ? `<div class="nextstrip" onclick="goHub('trips')">
+      <div class="ns-ic">🚘</div>
+      <div><div class="ns-l">Next trip · ${esc(whenShort(nx))}</div><div class="ns-v">${esc(destLabel(nx))}</div></div>
+      <div class="ns-go">›</div></div>` : '';
+  el('sheetBody').innerHTML = `
+    <div class="eyebrow" style="margin:0 2px 8px">${esc(greeting(p))}</div>
+    <button class="whereto" onclick="goBook()">
+      <svg class="mag" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+      <span><span class="wt-lead">Where to?</span><span class="wt-sub">Book a chauffeur — we'll take it from here</span></span>
+      <span class="wt-go">Book</span>
+    </button>
+    <div class="chips">
+      <button class="chip" onclick="goBook('home')"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5 10v9h14v-9"/></svg>Home</button>
+      <button class="chip" onclick="goBook('airport')"><svg viewBox="0 0 24 24"><path d="M2 16l20-7-7 20-3-8-10-5Z"/></svg>Airport</button>
+      <button class="chip" onclick="goHub('places')"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.3A6.5 6.5 0 0 1 18.5 10.7C18.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Saved places</button>
+    </div>
+    ${strip}`;
+}
+function paintLiveSheet(d){
+  d=d||_live; if(!d){return;}
+  const dv=d.driver||{};
+  const av=dv.photo?`<img src="${esc(dv.photo)}" alt="" onerror="this.outerHTML='${esc(initials(dv.name))}'">`:esc(initials(dv.name)||'D');
+  const veh=[dv.vehicle].filter(Boolean).join(' ');
+  const rate=dv.rating?`<div class="drv-rate"><span class="stars">${'★'.repeat(Math.round(dv.rating))}${'☆'.repeat(5-Math.round(dv.rating))}</span> ${dv.rating.toFixed(1)}${dv.ratingCount?` · ${dv.ratingCount} trips`:''}</div>`
+    :`<div class="drv-rate" style="color:var(--mz-teal);font-weight:700">✓ Verified Milez driver</div>`;
+  el('sheetBody').innerHTML = `
+    <div class="eyebrow" style="margin:0 2px 2px">${esc(d.status||'Your driver is on the way')}</div>
+    <div class="drv">
+      <div class="drv-av">${av}</div>
+      <div style="min-width:0">
+        <div class="drv-name">${esc(dv.name||'Your driver')}</div>
+        ${veh?`<div class="drv-meta">${esc(veh)}</div>`:''}
+        ${dv.reg?`<span class="drv-plate">${esc(dv.reg)}</span>`:''}
+        ${rate}
+      </div>
+    </div>
+    <div class="acts">
+      <a class="act call" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call</a>
+      <button class="act share" onclick="shareTrip()"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8 15.8 6.2M8.2 13.2 15.8 17.8"/></svg>Share</button>
+    </div>
+    <div class="drawer">
+      <button class="dact" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/></svg>Change</button>
+      <button class="dact" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Cancel</button>
+      <button class="dact" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><path d="M12 8h.01M11 12h1v4h1"/><circle cx="12" cy="12" r="8.5"/></svg>Details</button>
+    </div>`;
+  // status pill
+  const pill=el('statusPill'); pill.style.display='flex';
+  el('spName').textContent=(dv.name?dv.name.split(/\s+/)[0]:'Your driver');
+  el('spEta').textContent=d.eta?('· '+d.eta):(dv.live?'· on the way':'');
+}
+function whenShort(t){ const d=new Date(t.trip_date+'T'+((t.pickup_time||'12:00')).slice(0,5)+':00+02:00');
+  const today=new Date(),tm=new Date(Date.now()+864e5);
+  const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
+  if(d.toDateString()===today.toDateString())return 'Today '+hh+':'+mm;
+  if(d.toDateString()===tm.toDateString())return 'Tomorrow '+hh+':'+mm;
+  return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})+' '+hh+':'+mm; }
+function destLabel(t){ if(t.airport_code)return (t.direction==='to_airport'?'To ':'From ')+t.airport_code+' airport';
+  const a=t.dropoff_address||t.pickup_address||'Your trip'; return a.split(',')[0]; }
+function greeting(p){ const n=firstName(p.full_name); const h=new Date().getHours();
+  const g=h<12?'Good morning':h<18?'Good afternoon':'Good evening'; return n?`${g}, ${n}`:'Welcome back'; }
+
+/* ---------- state ---------- */
+function setState(s){
+  _state=s;
+  el('pvw-idle').classList.toggle('on',s==='idle');
+  el('pvw-live').classList.toggle('on',s==='live');
+  if(s==='live'){
+    if(!_live)_live=DEMO_LIVE;
+    paintLiveSheet(_live);
+    if(_ready){drawLive(_live,true);}
+    if(_livePoll())startPoll();
+  }else{
+    el('statusPill').style.display='none';
+    stopPoll();
+    paintIdle();
+    if(_map&&_me){_map.panTo(_me);_map.setZoom(15);} else if(_map){_map.panTo(SA_CENTER);_map.setZoom(11);}
+    if(_drvMarker){_drvMarker.setMap(null);_drvMarker=null;} if(_dir)_dir.set('directions',null);
+    _lastDrv=null;
+  }
+}
+function _livePoll(){ return !!(_data && pickNext(_data.trips) && pickNext(_data.trips).tracking_token && hasDriver(pickNext(_data.trips))); }
+function startPoll(){ stopPoll(); const nx=_data&&pickNext(_data.trips); const tok=nx&&nx.tracking_token;
+  if(!tok)return; pollLive(tok); _timer=setInterval(()=>pollLive(tok),12000); }
+function stopPoll(){ if(_timer){clearInterval(_timer);_timer=null;} }
+
+/* demo data so JD can preview the LIVE look on his phone without an active trip */
+const DEMO_LIVE={ driver:{name:'Desigan Naidoo',phone:CALL,reg:'CA 418-592',vehicle:'Mercedes-Benz E-Class · Obsidian',
+  rating:4.9,ratingCount:212,lat:SA_CENTER.lat+0.012,lng:SA_CENTER.lng-0.008,live:true},
+  route:{pickup:SA_CENTER}, eta:'8 min away', status:'Desigan is on the way to you' };
+
+/* ---------- menu / nav ---------- */
+function openMenu(){ const p=(_data&&_data.profile)||{};
+  el('menuName').textContent=p.full_name||'Your profile';
+  el('menuSub').textContent=p.policy_number?('Member · '+p.policy_number):(p.phone||'');
+  paintAva(el('menuAv'),p);
+  const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):'';
+  el('mi-profile').href='profile.html'+t;
+  el('mi-places').href='profile.html'+t;
+  el('mi-gift').href='gift.html'+t;
+  el('mi-call').href='tel:'+CALL;
+  el('mi-wa').href=WA;
+  el('menu').classList.add('on');
+}
+function closeMenu(){ el('menu').classList.remove('on'); }
+el('menu').addEventListener('click',e=>{ if(e.target.id==='menu')closeMenu(); });
+function goHub(sec){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='profile.html'+t+(sec?('#'+sec):''); }
+function goBook(kind){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.href='book.html'+t+(kind?((t?'&':'?')+'to='+kind):''); }
+function shareTrip(){ const nx=_data&&pickNext(_data.trips); const tok=(nx&&nx.tracking_token)||(_live&&_live.route&&'');
+  const url=tok?('https://book.milezahead.co.za/track.html#token='+encodeURIComponent(tok)):location.href;
+  if(navigator.share){navigator.share({title:'My Milez trip',text:'Follow my Milez Ahead trip live',url}).catch(()=>{});}
+  else{ navigator.clipboard&&navigator.clipboard.writeText(url); toast('Trip link copied'); } }
+function logOut(){ try{localStorage.removeItem('mz_s');}catch(_){} location.replace('profile.html'); }
+function paintAva(node,p){ if(!node)return; if(p&&p.avatar_url){node.innerHTML='<img src="'+esc(p.avatar_url)+'" alt="" onerror="this.outerHTML=\''+esc(initials(p.full_name))+'\'">';}
+  else node.textContent=initials(p&&p.full_name); }
+
+/* ---------- boot ---------- */
+async function boot(){
+  setState('idle');
+  locate();
+  loadMaps();
+  if(!TOKEN){ paintIdle(); return; }
+  const d=await call({action:'context'});
+  if(d&&!d.error){ _data=d; paintAva(el('avaBtn'),d.profile||{});
+    const nx=pickNext(d.trips);
+    if(nx&&hasDriver(nx)&&isToday(nx)){ setState('live'); }
+    else { paintIdle(); }
+  } else { paintIdle(); }
+}
+boot();
+</script>
+</body>
+</html>
