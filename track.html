@@ -85,6 +85,7 @@
   .dvbtns{display:flex;gap:9px;margin-top:12px}
   .dvbtns a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:700;font-size:13px;padding:11px;border-radius:12px}
   .dvbtns a.call{background:var(--pop-grad);color:var(--navy);box-shadow:0 5px 14px rgba(7,201,185,.3)}
+  .dvbtns a.msg{background:var(--teal);color:#fff;box-shadow:0 5px 14px rgba(15,142,134,.3)}
   .dvbtns a.share{background:#fff;color:var(--navy);border:1.5px solid rgba(0,0,0,.12)}
   .meet{display:block;text-align:center;margin-top:12px;padding:12px;border:1.5px solid var(--navy);border-radius:12px;color:var(--navy);font-weight:800;font-size:14px;text-decoration:none}
   .meet:active{background:#f3f6fb}
@@ -172,6 +173,8 @@ if(TOKEN && /(^|[?&])token=/.test(location.search)){
 const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
 const fmt=t=>t?new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// wa.me link to a driver's own WhatsApp — digits only, SA leading 0 → 27.
+const waDriver=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='27'+d.slice(1);return'https://wa.me/'+d;};
 let _map,_dirR,_drvMarker,_mapsReady,_last,_eta=null,_timer,_myRating=0,_myTip=null;
 // --- Directions cost control -------------------------------------------------
 // Directions is a paid Google Maps SKU. This page re-polls the trip every 12s,
@@ -315,7 +318,7 @@ function render(d){
     const accBadges=(dv.accreditations||[]).map(a=>'<span class="badge">✓ '+esc(a)+'</span>').join('');
     const allBadges=(vf.licence?'<span class="badge">✓ Licence verified</span>':'')+(vf.prdp?'<span class="badge">✓ PrDP verified</span>':'')+accBadges;
     const badges=allBadges?'<div class="badges">'+allBadges+'</div>':'';
-    const acts='<div class="dvbtns">'+(dv.phone?'<a class="call" href="tel:'+esc(dv.phone)+'">📞 Call driver</a>':'')+'<a class="share" href="#" onclick="shareTrip(event)">🔗 Share trip</a></div>';
+    const acts='<div class="dvbtns">'+(dv.phone?'<a class="call" href="tel:'+esc(dv.phone)+'">📞 Call</a><a class="msg" href="'+waDriver(dv.phone)+'">💬 Message</a>':'')+'<a class="share" href="#" onclick="shareTrip(event)">🔗 Share</a></div>';
     const meet='<a class="meet" href="driver.html?t='+encodeURIComponent(TOKEN)+'">👤 Meet your driver</a>';
     driver='<div class="card"><div class="lbl">Your driver &amp; vehicle</div><div class="dvcols">'+left+right+'</div>'+badges+meet+acts+'</div>';
   }

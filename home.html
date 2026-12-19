@@ -103,6 +103,9 @@
     padding:17px;font:inherit;font-weight:800;font-size:16.5px;cursor:pointer;background:#17233F;color:#fff;
     box-shadow:0 12px 30px rgba(16,34,69,.34)}
   .primary:active{transform:translateY(1px)}
+  .barrow{display:flex;gap:10px}
+  .barrow .primary{flex:1;padding:16px;font-size:15px}
+  .primary.msg{background:var(--mz-teal)}
   .primary svg{width:20px;height:20px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
   /* next-trip row (idle, tappable → trip details) */
   .nextrow{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;cursor:pointer;font:inherit;text-align:left;
@@ -205,6 +208,8 @@ const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
 const TRACK='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
 const WA='https://wa.me/27799722798';
+// wa.me link to a driver's own WhatsApp — digits only, SA leading 0 → 27.
+const waDriver=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='27'+d.slice(1);return'https://wa.me/'+d;};
 const CALL='+27799722798';
 const SA_CENTER={lat:-26.14,lng:28.04};
 const Q=new URLSearchParams(location.search);
@@ -389,7 +394,11 @@ function renderBar(){
   const P=el('barPrimary');
   if(_state==='live'){
     const dv=(_live&&_live.driver)||{};
-    P.innerHTML=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
+    const call=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
+    // Direct message to the driver's own WhatsApp, alongside Call — a stranded
+    // passenger reaches their driver now, no relay, no wait (JD, 19 Dec).
+    const msg=dv.phone?`<a class="primary msg" href="${waDriver(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message</a>`:'';
+    P.innerHTML = msg ? `<div class="barrow">${call}${msg}</div>` : call;
   }else{
     P.innerHTML=`<button class="primary" onclick="goBook()"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Book a trip</button>`;
   }
