@@ -17,7 +17,7 @@
   :root{--frame:540px;--chrome-top:calc(12px + env(safe-area-inset-top,0px))}
   .app{position:fixed;inset:0;max-width:var(--frame);margin:0 auto;overflow:hidden;background:#0C1426;
        box-shadow:0 0 0 1px rgba(20,30,50,.06)}
-  #map{position:absolute;inset:0;background:#2a3340}
+  #map{position:absolute;inset:0;background:transparent}
   /* on-brand SATELLITE-style fallback if Google Maps can't authorise this referrer
      (localhost / preview domains not on the key allow-list). Keeps the hero premium. */
   .map-fb{position:absolute;inset:0;background:
@@ -94,9 +94,10 @@
   .sbtn.recenter{background:rgba(255,255,255,.97);border:1px solid var(--mz-line)}
   .sbtn.recenter svg{stroke:var(--mz-ink)}
 
-  /* ---------- bottom stack: contextual sheet (live) + persistent action bar ---------- */
-  .bottomstack{position:absolute;left:12px;right:12px;bottom:calc(11px + env(safe-area-inset-bottom,0px));z-index:30;
-    display:flex;flex-direction:column;gap:10px}
+  /* ---------- bottom stack: contextual sheet (live) + Next-trip line + primary ---------- */
+  /* sits ABOVE the persistent bottom nav, so it always clears it */
+  .bottomstack{position:absolute;left:12px;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30;
+    display:flex;flex-direction:column;gap:9px}
   .sheet{display:none;background:#fff;border-radius:22px;border:1px solid var(--mz-line);
     box-shadow:0 12px 34px rgba(6,12,26,.3);padding:15px 16px 14px}
   .sheet.on{display:block}
@@ -113,18 +114,30 @@
   .drv-rate{font-size:12.5px;color:var(--mz-muted);margin-top:4px}
   .drv-eyebrow{font-family:var(--mz-font-data);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--mz-teal);margin-bottom:9px}
   /* action bar */
-  .abar{background:rgba(255,255,255,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-    border:1px solid var(--mz-line);border-radius:22px;box-shadow:0 12px 34px rgba(6,12,26,.26);padding:11px 12px;
-    display:flex;flex-direction:column;gap:10px}
-  .primary{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:16px;text-decoration:none;
-    padding:15px;font:inherit;font-weight:800;font-size:16px;cursor:pointer;background:var(--mz-pop-grad);color:var(--mz-pop-ink)}
+  /* Next-trip thin line (idle, tappable, dismissible) just above the primary */
+  .nextline{display:flex;align-items:center;gap:9px;width:100%;border:0;cursor:pointer;font:inherit;text-align:left;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    border:1px solid var(--mz-line);border-radius:14px;padding:10px 13px;box-shadow:0 6px 18px rgba(6,12,26,.16)}
+  .nextline .nl-dot{width:7px;height:7px;border-radius:50%;background:var(--mz-gold);flex:none}
+  .nextline .nl-when{font-family:var(--mz-font-data);font-size:11px;color:var(--mz-muted);letter-spacing:.04em;flex:none}
+  .nextline .nl-dest{font-weight:700;font-size:13.5px;color:var(--mz-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nextline .nl-x{margin-left:auto;color:#c3c9d2;font-size:16px;flex:none;padding:0 2px}
+  /* one dominant primary — JD-specified navy, full-width, the whole rectangle is the button */
+  .primary{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:16px;text-decoration:none;
+    padding:17px;font:inherit;font-weight:800;font-size:16.5px;cursor:pointer;background:#17233F;color:#fff;
+    box-shadow:0 12px 30px rgba(16,34,69,.34)}
   .primary:active{transform:translateY(1px)}
-  .primary svg{width:19px;height:19px;stroke:currentColor;stroke-width:2.4;fill:none}
-  .quick{display:flex;justify-content:space-around;gap:4px}
-  .qa{flex:1;background:none;border:0;cursor:pointer;color:var(--mz-muted);font:inherit;font-size:10.5px;font-weight:700;
-    display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 0}
-  .qa svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;fill:none}
-  .qa:active{color:var(--mz-teal)}
+  .primary svg{width:20px;height:20px;stroke:#fff;stroke-width:2.4;fill:none}
+  /* persistent bottom nav (everyday navigation; shared component across the app) */
+  .navbar{position:absolute;left:0;right:0;bottom:0;z-index:40;max-width:var(--frame);margin:0 auto;
+    height:calc(62px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.98);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--mz-line);
+    display:flex;align-items:flex-start;justify-content:space-around;padding:9px 0 env(safe-area-inset-bottom,0px);
+    box-shadow:0 -6px 22px rgba(6,12,26,.12)}
+  .nbtn{flex:1;background:none;border:0;cursor:pointer;color:var(--mz-muted);font:inherit;font-size:10.5px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0}
+  .nbtn svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none}
+  .nbtn.on{color:var(--mz-pop-ink)} .nbtn.on svg{stroke:var(--mz-teal)}
 
   /* ---------- menu / sheets (modal) ---------- */
   .modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(10,18,36,.5)}
@@ -153,6 +166,7 @@
 </head>
 <body>
 <div class="app">
+  <div class="map-fb" aria-hidden="true"><span class="pin"></span></div>
   <div id="map"></div>
   <div class="scrim-top"></div>
 
@@ -188,11 +202,20 @@
     </button>
   </div>
 
-  <!-- bottom stack: contextual sheet (live) + persistent action bar -->
+  <!-- bottom stack: contextual sheet (live) + Next-trip line (idle) + one navy primary -->
   <div class="bottomstack">
     <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
-    <div class="abar"><div id="barPrimary"></div><div class="quick" id="barQuick"></div></div>
+    <div id="nextLine"></div>
+    <div id="barPrimary"></div>
   </div>
+
+  <!-- persistent bottom nav (everyday navigation) -->
+  <nav class="navbar">
+    <button class="nbtn on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9h14v-9"/></svg>Home</button>
+    <button class="nbtn" onclick="goHub('trips')"><svg viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/></svg>Trips</button>
+    <button class="nbtn" onclick="goHub('statement')"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M9.5 12h5M9.5 15.5h5"/></svg>Statement</button>
+    <button class="nbtn" onclick="goHub('account')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/></svg>Account</button>
+  </nav>
 
   <!-- account menu -->
   <div class="modal" id="menu"><div class="mdlg">
@@ -223,7 +246,7 @@ const Q=new URLSearchParams(location.search);
 const TOKEN=Q.get('s')||new URLSearchParams(location.hash.slice(1)).get('s')||'';
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id);
-let _map,_ready,_me,_meMarker,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
+let _map,_ready,_tilesOk,_me,_meMarker,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
     _mapType='hybrid',_state='idle',_data=null,_live=null,_timer,_lastDrv=null,_nextDismissed=false;
 
 function toast(m){const t=el('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2600);}
@@ -253,7 +276,13 @@ function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
 /* ---------- map (satellite default) ---------- */
 let _mapFailed=false;
 window.gm_authFailure=function(){ mapFallback(); };
-function mapFallback(){ if(_mapFailed)return; _mapFailed=true; const m=el('map'); if(m){m.innerHTML='<div class="map-fb"><span class="pin"></span></div>';} }
+/* the on-brand aerial sits permanently behind #map; on tile/auth failure we remove
+   #map entirely (dropping Google's error overlay + off-screen SDK nodes) so the
+   fallback shows cleanly. All map ops are guarded by _mapFailed, so this is safe. */
+function mapFallback(){ if(_mapFailed)return; _mapFailed=true;
+  const m=el('map'); if(m)m.remove();
+  document.querySelectorAll('span').forEach(e=>{ if((e.textContent||'')==='BESbswy'){ (e.closest('div')||e).remove(); } });
+}
 function loadMaps(){ if(!MAPS_KEY){mapFallback();return;} const s=document.createElement('script');s.async=true;
   s.src='https://maps.googleapis.com/maps/api/js?key='+MAPS_KEY;s.onload=()=>{_ready=true;initMap();};s.onerror=mapFallback;document.head.appendChild(s);
   setTimeout(()=>{ if(!_ready)mapFallback(); },6000); }
@@ -268,14 +297,17 @@ function roadStyle(){ return [
 function initMap(){
   if(!_ready)return;
   _map=new google.maps.Map(el('map'),{center:_me||SA_CENTER,zoom:_me?15:11,disableDefaultUI:true,gestureHandling:'greedy',
-    clickableIcons:false,mapTypeId:'hybrid',tilt:0,backgroundColor:'#2a3340'});
+    clickableIcons:false,mapTypeId:'hybrid',tilt:0,backgroundColor:'transparent'});
+  _tilesOk=false;
+  google.maps.event.addListenerOnce(_map,'tilesloaded',()=>{_tilesOk=true;});
+  setTimeout(()=>{ if(!_tilesOk)mapFallback(); },4500); // tiles refused (referrer lock) → reveal fallback
   placeMe();
   if(_state==='live')drawLive(_live,true);
 }
-function toggleLayers(){ if(!_map)return; _mapType=_mapType==='hybrid'?'roadmap':'hybrid';
+function toggleLayers(){ if(!_map||_mapFailed){toast('Map preview — live tiles on production');return;} _mapType=_mapType==='hybrid'?'roadmap':'hybrid';
   _map.setMapTypeId(_mapType); _map.setOptions({styles:_mapType==='roadmap'?roadStyle():null});
   toast(_mapType==='hybrid'?'Satellite view':'Map view'); }
-function placeMe(){ if(!_map||!_me)return;
+function placeMe(){ if(!_map||!_me||_mapFailed)return;
   const icon={path:google.maps.SymbolPath.CIRCLE,scale:7,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:3.5};
   if(!_meMarker)_meMarker=new google.maps.Marker({map:_map,position:_me,icon,zIndex:50,title:'You'});
   else _meMarker.setPosition(_me);
@@ -285,7 +317,7 @@ function locate(){
   navigator.geolocation.getCurrentPosition(p=>{_me={lat:p.coords.latitude,lng:p.coords.longitude};
     if(_map&&_state!=='live'){_map.setCenter(_me);_map.setZoom(15);} placeMe();},()=>{},{enableHighAccuracy:true,timeout:7000});
 }
-function recenter(){ if(!_map)return;
+function recenter(){ if(!_map||_mapFailed)return;
   if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){_map.panTo({lat:_live.driver.lat,lng:_live.driver.lng});_map.setZoom(14);}
   else if(_me){_map.panTo(_me);_map.setZoom(15);} else locate(); }
 
@@ -293,7 +325,7 @@ function recenter(){ if(!_map)return;
 function setRoute(path){
   if(_routeCasing){_routeCasing.setMap(null);_routeCasing=null;}
   if(_routeLine){_routeLine.setMap(null);_routeLine=null;}
-  if(!path||!path.length||!_map)return;
+  if(!path||!path.length||!_map||_mapFailed)return;
   _routeCasing=new google.maps.Polyline({path,map:_map,strokeColor:'#ffffff',strokeOpacity:.92,strokeWeight:9,zIndex:60});
   _routeLine=new google.maps.Polyline({path,map:_map,strokeColor:'#07C9B9',strokeOpacity:1,strokeWeight:5,zIndex:61});
 }
@@ -305,7 +337,7 @@ function hav(a,b){ if(!a||!b)return 1e9; const R=6371e3,r=x=>x*Math.PI/180;
   const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
   return 2*R*Math.asin(Math.sqrt(s)); }
 function drawLive(d,fit){
-  if(!_map||!d)return;
+  if(!_map||!d||_mapFailed)return;
   const drv=d.driver||{}; const dest=d.route&&d.route.pickup;
   if(dest){ // pickup pin (gold teardrop, white ring)
     const pinIcon={path:'M 0,-1 C .55,-1 1,-.55 1,0 1,.55 .55,1 0,1 -.55,1 -1,.55 -1,0 -1,-.55 -.55,-1 0,-1 z',scale:8,
@@ -361,36 +393,29 @@ function renderPills(){
     row.innerHTML=`<div class="spill live"><span class="dot"></span><span class="lbl">${esc(nm)}</span>${eta?`<span class="eta">· ${esc(eta)}</span>`:''}</div>`;
     return;
   }
+  // idle: the next trip is shown as a thin line above the Book button (renderNextLine), not here
+}
+function renderNextLine(){
+  const n=el('nextLine'); n.innerHTML='';
+  if(_state!=='idle')return;
   const nx=_data?pickNext(_data.trips):null;
   if(nx&&!_nextDismissed){
-    row.innerHTML=`<div class="spill next" onclick="goHub('trips')">
-      <span class="ic">◆</span><span class="when">${esc(whenShort(nx))}</span>
-      <span class="lbl">→ ${esc(destLabel(nx))}</span>
-      <span class="x" onclick="event.stopPropagation();dismissNext()">×</span></div>`;
+    n.innerHTML=`<button class="nextline" onclick="goHub('trips')">
+      <span class="nl-dot"></span><span class="nl-when">${esc(whenShort(nx))}</span>
+      <span class="nl-dest">→ ${esc(destLabel(nx))}</span>
+      <span class="nl-x" aria-label="Hide" onclick="event.stopPropagation();dismissNext()">×</span></button>`;
   }
 }
-function dismissNext(){ _nextDismissed=true; renderPills(); }
+function dismissNext(){ _nextDismissed=true; renderNextLine(); }
 
-/* ---------- action bar ---------- */
-function qaBtn(label,svg,fn){ return `<button class="qa" onclick="${fn}"><svg viewBox="0 0 24 24">${svg}</svg>${label}</button>`; }
-const IC={trips:'<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/>',
-  statement:'<path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M9.5 12h5M9.5 15.5h5"/>',
-  gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11M12 9S9 4.5 7 6.5 10 9 12 9ZM12 9s3-4.5 5-2.5S14 9 12 9Z"/>',
-  help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.4 2.4 0 0 1 4.6.9c0 1.6-2.2 2-2.2 3.3M12 17h.01"/>',
-  share:'<circle cx="18" cy="5" r="2.3"/><circle cx="6" cy="12" r="2.3"/><circle cx="18" cy="19" r="2.3"/><path d="M8 11 16 6.2M8 13 16 17.8"/>',
-  change:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
-  details:'<circle cx="12" cy="12" r="8.5"/><path d="M12 8h.01M11 12h1v4h1"/>'};
+/* ---------- primary button (one dominant navy action) ---------- */
 function renderBar(){
-  const P=el('barPrimary'), QK=el('barQuick');
+  const P=el('barPrimary');
   if(_state==='live'){
     const dv=(_live&&_live.driver)||{};
-    P.innerHTML=`<a class="primary call" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
-    QK.innerHTML=qaBtn('Share',IC.share,'shareTrip()')+qaBtn('Change',IC.change,"goHub('trips')")
-      +qaBtn('Details',IC.details,"goHub('trips')")+qaBtn('Help',IC.help,'openMenu()');
+    P.innerHTML=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
   }else{
-    P.innerHTML=`<button class="primary book" onclick="goBook()"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>Where to?</button>`;
-    QK.innerHTML=qaBtn('Trips',IC.trips,"goHub('trips')")+qaBtn('Statement',IC.statement,"goHub('statement')")
-      +qaBtn('Gift',IC.gift,'goGift()')+qaBtn('Help',IC.help,'openMenu()');
+    P.innerHTML=`<button class="primary" onclick="goBook()">Book a trip<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>`;
   }
 }
 
@@ -428,7 +453,7 @@ function setState(s){
   el('pvw-idle').classList.toggle('on',s==='idle');
   el('pvw-live').classList.toggle('on',s==='live');
   if(s==='live'&&!_live)_live=DEMO_LIVE;
-  renderBar(); renderPills();
+  renderBar(); renderPills(); renderNextLine();
   if(s==='live'){
     el('sheet').classList.add('on');
     paintLiveSheet(_live);
