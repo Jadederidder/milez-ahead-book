@@ -29,7 +29,7 @@
  * ──────────────────────────────────────────────────────────────────────── */
 
 // Bump this string on any change to force a clean cache swap on next load.
-const VERSION = 'mz-sw-v1-20261214';
+const VERSION = 'mz-sw-v2-20261219';
 const PRECACHE = `mz-precache-${VERSION}`;
 const RUNTIME = `mz-runtime-${VERSION}`;
 
@@ -39,6 +39,7 @@ const KILL = false;
 // The app shell + icons. Path-only, token-free. Individually fetched so one
 // missing asset can never fail the whole install.
 const CORE = [
+  '/home.html',
   '/profile.html',
   '/track.html',
   '/driver.html',
