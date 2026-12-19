@@ -266,7 +266,7 @@
         '<a class="mzt-btn" href="' + esc(wa) + '" target="_blank" rel="noopener" aria-label="WhatsApp ' + esc(first) + '">' + I.chat + 'WhatsApp</a>';
     }
     if (d.tracking_token && ACTIVE.indexOf(d.status) !== -1) {
-      acts += '<a class="mzt-btn' + (d.status === 'in_progress' ? ' mzt-btn--live' : '') + '" href="track.html?token=' + encodeURIComponent(d.tracking_token) + '">' + I.track + (d.status === 'in_progress' ? 'Live' : 'Track') + '</a>';
+      acts += '<a class="mzt-btn' + (d.status === 'in_progress' ? ' mzt-btn--live' : '') + '" href="track.html?token=' + encodeURIComponent(d.tracking_token) + '">' + I.track + (d.status === 'in_progress' ? 'Live' : 'Track driver live') + '</a>';
     }
     return '<section class="mzt-card" aria-labelledby="mzt-h-driver"><h3 class="mzt-h" id="mzt-h-driver">Your driver</h3>' +
       '<div class="mzt-drv">' + photo + '<div class="mzt-drv-b"><div class="mzt-drv-n">' + esc(drv.name || 'Your driver') + '</div>' + rating + '</div></div>' +
@@ -378,7 +378,7 @@
     var bits = '';
     if (ACTIVE.indexOf(d.status) !== -1) {
       if (ctx.hasCalendar) bits += '<button type="button" class="mzt-btn" data-act="calendar">' + I.cal + 'Add to calendar</button>';
-      if (ctx.hasShare && d.tracking_token) bits += '<button type="button" class="mzt-btn" data-act="share">' + I.share + 'Share live trip</button>';
+      if (ctx.hasShare && d.tracking_token) bits += '<button type="button" class="mzt-btn" data-act="share">' + I.share + 'Share trip with someone</button>';
     }
     if (d.status === 'completed' && ctx.hasAgain) bits += '<button type="button" class="mzt-btn mzt-btn--primary" data-act="again">' + I.again + 'Book this trip again</button>';
     return bits ? '<div class="mzt-acts mzt-acts--wrap">' + bits + '</div>' : '';
