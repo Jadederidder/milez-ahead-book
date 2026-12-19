@@ -36,10 +36,10 @@
   .map-fb .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%) rotate(45deg);width:24px;height:24px;
       border-radius:50% 50% 50% 0;background:var(--mz-pop);border:3px solid #fff;box-shadow:0 6px 14px rgba(8,14,30,.5)}
   /* slim top scrim for the phone status bar over bright imagery */
-  .scrim-top{position:absolute;top:0;left:0;right:0;height:92px;pointer-events:none;z-index:5;
-    background:linear-gradient(180deg,rgba(8,14,30,.42),rgba(8,14,30,0))}
+  .scrim-top{position:absolute;top:0;left:0;right:0;height:112px;pointer-events:none;z-index:5;
+    background:linear-gradient(180deg,rgba(8,14,30,.5),rgba(8,14,30,0))}
 
-  /* ---------- floating round controls (avatar top-left → Profile, recenter top-right) ---------- */
+  /* ---------- floating round controls (avatar top-left → menu/hub, recenter top-right) ---------- */
   .fab{position:absolute;top:var(--chrome-top);z-index:20;border:0;cursor:pointer;padding:0;
     display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(6,12,26,.34)}
   .fab:active{transform:scale(.95)}
@@ -48,6 +48,18 @@
   .fab.ava img{width:100%;height:100%;object-fit:cover;border-radius:50%}
   .fab.recenter{right:16px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.97)}
   .fab.recenter svg{width:22px;height:22px;stroke:var(--mz-ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  /* ---------- greeting banner (idle only) — wordmark + personalised greeting ---------- */
+  .greetbar{position:absolute;top:calc(var(--chrome-top) + 3px);left:50%;transform:translateX(-50%);z-index:16;
+    display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none;
+    max-width:calc(100% - 156px);padding:7px 16px;border-radius:16px;
+    background:rgba(12,20,38,.52);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(6,12,26,.3)}
+  .greetbar.hide{display:none}
+  .greetbar .wm{font-size:10px;letter-spacing:.2em;color:var(--mz-gold);font-weight:700;line-height:1}
+  .greetbar .wm b{color:#F4F1EA;font-weight:800}
+  .greetbar .greet{font-size:13.5px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+    display:flex;align-items:center;gap:5px}
+  .greetbar .sun{color:var(--mz-gold-soft);font-size:13px}
 
   /* preview toggle (prototype only) */
   .pvw{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--chrome-top) + 60px);z-index:18;
@@ -58,7 +70,7 @@
   .pvw .tag{color:#8793a6;font-size:9px;font-weight:700;align-self:center;padding:0 6px 0 4px;letter-spacing:.1em;text-transform:uppercase}
 
   /* live status pill (floats near top; idle has none) */
-  .pillrow{position:absolute;left:12px;right:12px;top:calc(var(--chrome-top) + 104px);z-index:17;
+  .pillrow{position:absolute;left:12px;right:12px;top:calc(var(--chrome-top) + 12px);z-index:17;
     display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none}
   .spill{pointer-events:auto;display:inline-flex;align-items:center;gap:9px;max-width:100%;
     border-radius:999px;padding:9px 13px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(6,12,26,.3)}
@@ -68,25 +80,31 @@
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(7,201,185,.55)}70%{box-shadow:0 0 0 9px rgba(7,201,185,0)}100%{box-shadow:0 0 0 0 rgba(7,201,185,0)}}
   .spill.live .eta{font-family:var(--mz-font-data);font-size:12.5px;color:#cfe9e6;flex:none}
 
-  /* ---------- six floating shortcuts on the map (3 per side) ---------- */
-  .shortcuts{position:absolute;inset:0;z-index:12;pointer-events:none;transition:opacity .3s ease}
-  .shortcuts.hide{opacity:0}
-  .scol{position:absolute;top:calc(var(--chrome-top) + 118px);display:flex;flex-direction:column;gap:34px}
-  .scol.left{left:14px} .scol.right{right:14px}
-  .sc{pointer-events:auto;width:66px;background:none;border:0;cursor:pointer;font:inherit;padding:0;
-    display:flex;flex-direction:column;align-items:center;gap:7px}
-  .sc:active{transform:scale(.94)}
-  .sc-ic{width:56px;height:56px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 7px 20px rgba(6,12,26,.3)}
-  .sc-ic svg{width:25px;height:25px;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .sc-lb{font-size:12px;font-weight:700;color:#fff;letter-spacing:.01em;white-space:nowrap;text-shadow:0 1px 5px rgba(6,12,26,.85)}
-
-  /* ---------- bottom sheet (always visible): idle = Book + next-trip, live = driver card + Call ---------- */
+  /* ---------- bottom sheet (always visible) ----------
+     idle = Where to? + quick-place chips + next-trip strip
+     live = driver card + Call / Message                                   */
   .bottomstack{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30}
   .sheet{background:#fff;border-radius:24px;border:1px solid var(--mz-line);
-    box-shadow:0 14px 38px rgba(6,12,26,.32);padding:10px 16px 15px}
+    box-shadow:0 14px 38px rgba(6,12,26,.32);padding:10px 16px 16px}
   .grab{width:40px;height:5px;border-radius:999px;background:#e2e6ec;margin:2px auto 12px}
-  .sheet-top{margin-bottom:13px}
+
+  /* idle — Where to? search entry */
+  .where{display:flex;align-items:center;gap:12px;width:100%;border:1px solid var(--mz-line);cursor:pointer;font:inherit;text-align:left;
+    background:#F4F1EA;border-radius:16px;padding:15px;margin-bottom:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  .where:active{transform:translateY(1px)}
+  .wic{width:34px;height:34px;flex:none;border-radius:10px;background:#17233F;display:grid;place-items:center}
+  .wic svg{width:18px;height:18px;stroke:#fff;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .wt{font-size:16px;font-weight:700;color:var(--mz-ink)}
+  .wchev{margin-left:auto;color:var(--mz-gold);font-size:22px;font-weight:700;line-height:1}
+  /* idle — quick-place chips */
+  .chips{display:flex;gap:9px}
+  .chip{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--mz-line);
+    background:#fff;border-radius:13px;padding:11px 6px;font:inherit;font-size:13px;font-weight:700;color:var(--mz-ink);cursor:pointer}
+  .chip:active{transform:translateY(1px)}
+  .chip svg{width:16px;height:16px;stroke:var(--mz-gold);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
   /* live driver card */
+  .sheet-top{margin-bottom:13px}
   .drv{display:flex;align-items:center;gap:13px}
   .drv-av{width:56px;height:56px;border-radius:50%;flex:none;overflow:hidden;background:linear-gradient(150deg,#1b3566,#0e2547);
     color:var(--mz-ivory);font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;border:2px solid var(--mz-gold)}
@@ -109,7 +127,7 @@
   .primary svg{width:20px;height:20px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
   /* next-trip row (idle, tappable → trip details) */
   .nextrow{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;cursor:pointer;font:inherit;text-align:left;
-    padding:13px 4px 2px;margin-top:2px}
+    padding:13px 4px 2px;margin-top:4px}
   .nextrow .nr-lead{font-size:13px;color:var(--mz-muted);flex:none}
   .nextrow .nr-when{font-weight:800;font-size:13px;color:var(--mz-ink);flex:none}
   .nextrow .nr-dest{font-size:13px;color:var(--mz-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -148,6 +166,12 @@
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
   </button>
 
+  <!-- greeting banner (idle) -->
+  <div class="greetbar" id="greetbar">
+    <div class="wm">MILEZ <b>AHEAD</b></div>
+    <div class="greet"><span id="greetName">Good day</span> <span class="sun">&#9728;</span></div>
+  </div>
+
   <!-- preview toggle (prototype only) -->
   <div class="pvw" id="pvw"><span class="tag">Preview</span>
     <button id="pvw-idle" class="on" onclick="setState('idle')">Idle</button>
@@ -157,39 +181,31 @@
   <!-- live status pill -->
   <div class="pillrow" id="pillRow"></div>
 
-  <!-- six floating shortcuts (3 per side) -->
-  <div class="shortcuts" id="shortcuts">
-    <div class="scol left">
-      <button class="sc" onclick="goHub('trips')">
-        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#0F8E86"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z"/></svg></span>
-        <span class="sc-lb">Trips</span></button>
-      <button class="sc" onclick="goHub('statement')">
-        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#101A30"><path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span>
-        <span class="sc-lb">Statement</span></button>
-      <button class="sc" onclick="goGift()">
-        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#E2574C"><path d="M3 9a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5"/></svg></span>
-        <span class="sc-lb">Gift a trip</span></button>
-    </div>
-    <div class="scol right">
-      <button class="sc" onclick="goHub('places')">
-        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#C3912F"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></svg></span>
-        <span class="sc-lb">My places</span></button>
-      <button class="sc" onclick="goHelp()">
-        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#0F8E86"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M18 19c0 1.657 -2.686 3 -6 3"/><path d="M4 14a2 2 0 0 1 2 -2h1a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-1a2 2 0 0 1 -2 -2z"/><path d="M20 14a2 2 0 0 0 -2 -2h-1a1 1 0 0 0 -1 1v4a1 1 0 0 0 1 1h1a2 2 0 0 0 2 -2z"/></svg></span>
-        <span class="sc-lb">Help</span></button>
-      <button class="sc" onclick="goHub('account')">
-        <span class="sc-ic"><svg viewBox="0 0 24 24" style="stroke:#101A30"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/></svg></span>
-        <span class="sc-lb">Profile</span></button>
-    </div>
-  </div>
-
   <!-- bottom sheet (always visible) -->
   <div class="bottomstack">
     <div class="sheet" id="sheet">
       <div class="grab"></div>
-      <div id="sheetTop"></div>
-      <div id="barPrimary"></div>
-      <div id="nextLine"></div>
+
+      <!-- IDLE: Where to? + quick places + next trip -->
+      <div id="idleSheet">
+        <button class="where" onclick="goBook()">
+          <span class="wic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+          <span class="wt">Where to?</span>
+          <span class="wchev">&rsaquo;</span>
+        </button>
+        <div class="chips">
+          <button class="chip" onclick="goBook('home')"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
+          <button class="chip" onclick="goBook('airport')"><svg viewBox="0 0 24 24"><path d="M10 5.5l4.2 7.3 5.8 1.9-1 2.9-6.8-1-3 4.9-2-.8 1-4.9-3.9-1.9 1-2 4 1 .9-7.1z"/></svg>Airport</button>
+          <button class="chip" onclick="goHub('places')"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Saved</button>
+        </div>
+        <div id="nextLine"></div>
+      </div>
+
+      <!-- LIVE: driver card + Call / Message -->
+      <div id="liveSheet" style="display:none">
+        <div id="sheetTop"></div>
+        <div id="barPrimary"></div>
+      </div>
     </div>
   </div>
 
@@ -249,6 +265,15 @@ function initials2(full){ if(!full)return 'M'; const p=full.trim().split(/\s+/).
   if(!p.length)return 'M'; if(p.length===1)return p[0].slice(0,1).toUpperCase();
   return (p[0].slice(0,1)+p[p.length-1].slice(0,1)).toUpperCase(); }
 function givenName(full){ return full?full.trim().split(/\s+/)[0]:''; }
+/* "Mr A Barausse" → "Mr Barausse"; "Mr de Ridder" → "Mr de Ridder"; no title → first name */
+function greetName(full){ if(!full)return '';
+  let t=full.trim().split(/\s+/);
+  const titles=/^(mr|mrs|ms|miss|dr|prof|mnr|me|adv)\.?$/i;
+  if(titles.test(t[0])){ const title=t[0].replace(/\.$/,'');
+    const rest=t.slice(1).filter(w=>w.replace(/\./g,'').length>1);
+    return title+(rest.length?' '+rest.join(' '):''); }
+  return t[0]; }
+function partOfDay(){ const h=new Date().getHours(); return h<12?'Good morning':(h<17?'Good afternoon':'Good evening'); }
 function upcoming(t){ if(!t||!t.trip_date)return false; if(['completed','cancelled','no_show'].includes(t.status))return false;
   const d=new Date((t.trip_date)+'T'+((t.pickup_time||'23:59')).slice(0,5)+':00+02:00'); return d.getTime()>Date.now()-3*3600e3; }
 function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
@@ -367,7 +392,7 @@ function destLabel(t){ if(t.airport_code)return (t.direction==='to_airport'?'To 
 
 /* ---------- live status pill ---------- */
 function renderPills(){
-  const row=el('pillRow'); row.innerHTML='';
+  const row=el('pillRow'); if(!row)return; row.innerHTML='';
   if(_state==='live'){
     const dv=(_live&&_live.driver)||{};
     const nm=givenName(dv.name)||'Your driver';
@@ -378,7 +403,7 @@ function renderPills(){
 
 /* ---------- next-trip row (idle, tappable → trip details) ---------- */
 function renderNextRow(){
-  const n=el('nextLine'); n.innerHTML='';
+  const n=el('nextLine'); if(!n)return; n.innerHTML='';
   if(_state!=='idle')return;
   const nx=(_data?pickNext(_data.trips):null)||(PREVIEW?DEMO_NEXT:null);
   if(!nx)return;
@@ -389,19 +414,15 @@ function renderNextRow(){
     <span class="nr-chev">›</span></button>`;
 }
 
-/* ---------- primary button (one dominant navy action) ---------- */
+/* ---------- primary button (live only — Call + Message driver) ---------- */
 function renderBar(){
-  const P=el('barPrimary');
-  if(_state==='live'){
-    const dv=(_live&&_live.driver)||{};
-    const call=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
-    // Direct message to the driver's own WhatsApp, alongside Call — a stranded
-    // passenger reaches their driver now, no relay, no wait (JD, 19 Dec).
-    const msg=dv.phone?`<a class="primary msg" href="${waDriver(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message</a>`:'';
-    P.innerHTML = msg ? `<div class="barrow">${call}${msg}</div>` : call;
-  }else{
-    P.innerHTML=`<button class="primary" onclick="goBook()"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Book a trip</button>`;
-  }
+  const P=el('barPrimary'); if(!P)return;
+  const dv=(_live&&_live.driver)||{};
+  const call=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(givenName(dv.name)||'driver')}</a>`;
+  // Direct message to the driver's own WhatsApp, alongside Call — a stranded
+  // passenger reaches their driver now, no relay, no wait (JD, 19 Dec).
+  const msg=dv.phone?`<a class="primary msg" href="${waDriver(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message</a>`:'';
+  P.innerHTML = msg ? `<div class="barrow">${call}${msg}</div>` : call;
 }
 
 /* ---------- live driver card (fills sheet top) ---------- */
@@ -412,7 +433,8 @@ function paintLiveSheet(d){
   const veh=[dv.vehicle].filter(Boolean).join(' ');
   const rate=dv.rating?`<div class="drv-rate"><span class="stars">${'★'.repeat(Math.round(dv.rating))}${'☆'.repeat(5-Math.round(dv.rating))}</span> ${dv.rating.toFixed(1)}${dv.ratingCount?` · ${dv.ratingCount} trips`:''}</div>`
     :`<div class="drv-rate" style="color:var(--mz-teal);font-weight:700">✓ Verified Milez driver</div>`;
-  el('sheetTop').innerHTML = `<div class="sheet-top">
+  const st=el('sheetTop'); if(!st)return;
+  st.innerHTML = `<div class="sheet-top">
     <div class="drv-eyebrow">${esc(d.status||(dv.name?givenName(dv.name)+' is on the way to you':'Your driver is on the way'))}</div>
     <div class="drv">
       <div class="drv-av">${av}</div>
@@ -445,23 +467,31 @@ function openNextTrip(){
 function closeTrip(){ el('trip').classList.remove('on'); }
 el('trip').addEventListener('click',e=>{ if(e.target.id==='trip')closeTrip(); });
 
-/* ---------- state ---------- */
+/* ---------- state ----------
+   The idle/live switch drives THREE independent things and must never depend on
+   the preview-only toggle (#pvw is removed for real members), so every pvw touch
+   is null-guarded. */
 function setState(s){
   _state=s;
-  el('pvw-idle').classList.toggle('on',s==='idle');
-  el('pvw-live').classList.toggle('on',s==='live');
+  const pi=el('pvw-idle'), pl=el('pvw-live');
+  if(pi)pi.classList.toggle('on',s==='idle');
+  if(pl)pl.classList.toggle('on',s==='live');
   if(s==='live'&&!_live&&PREVIEW)_live=DEMO_LIVE;
-  renderBar(); renderPills(); renderNextRow();
-  const sc=el('shortcuts');
+  const idle=el('idleSheet'), live=el('liveSheet'), gb=el('greetbar');
   if(s==='live'){
-    sc.classList.add('hide');            // fade the shortcuts away — tracking is the focus
-    paintLiveSheet(_live);
+    if(gb)gb.classList.add('hide');
+    if(idle)idle.style.display='none';
+    if(live)live.style.display='';
+    renderPills(); renderBar(); paintLiveSheet(_live);
     if(_ready)drawLive(_live,true);
     if(_livePoll())startPoll();
   }else{
-    sc.classList.remove('hide');          // bring the shortcuts back when idle
+    if(gb)gb.classList.remove('hide');
+    if(live)live.style.display='none';
+    if(idle)idle.style.display='';
+    renderPills(); renderNextRow();
     stopPoll();
-    el('sheetTop').innerHTML='';
+    const st=el('sheetTop'); if(st)st.innerHTML='';
     if(_ready)clearRoute();
     if(_map&&_me){_map.panTo(_me);_map.setZoom(15);} else if(_map){_map.panTo(SA_CENTER);_map.setZoom(11);}
   }
@@ -485,7 +515,9 @@ function goGift(){ const t=TOKEN?('?s='+encodeURIComponent(TOKEN)):''; location.
 function goHelp(){ location.href=WA; }
 function paintAva(node,p){ if(!node)return; if(p&&p.avatar_url){node.innerHTML='<img src="'+esc(p.avatar_url)+'" alt="" onerror="this.outerHTML=\''+esc(initials2(p.full_name))+'\'">';}
   else node.textContent=initials2(p&&p.full_name); }
-function paintTop(){ const p=(_data&&_data.profile)||{}; paintAva(el('avaBtn'),p); }
+function paintGreet(){ const p=(_data&&_data.profile)||{}; const n=greetName(p.full_name);
+  const g=el('greetName'); if(g)g.textContent=partOfDay()+(n?', '+n:''); }
+function paintTop(){ const p=(_data&&_data.profile)||{}; paintAva(el('avaBtn'),p); paintGreet(); }
 
 /* ---------- boot ---------- */
 async function boot(){
