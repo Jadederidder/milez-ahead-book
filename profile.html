@@ -180,6 +180,21 @@
   .sechd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
   .sechd h2{margin:0}
   .mz-close{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer}
+  /* Logged-out / sign-in shell — one premium frame for both the OTP form and the WhatsApp-link fallback */
+  .si-card{text-align:center;padding:24px 18px 20px}
+  .si-h{font-family:var(--mz-font-ui,'Hanken Grotesk',system-ui,sans-serif);font-weight:800;font-size:22px;line-height:1.2;color:var(--mz-ink,#101A30);margin:0}
+  .si-rule{width:40px;height:2px;border-radius:2px;background:var(--mz-gold,#C3912F);margin:11px auto 15px}
+  .si-lead{font-size:14px;line-height:1.55;color:var(--mz-muted,#6A7488);margin:0 0 18px}
+  .si-cta{display:block;width:100%;padding:14px;border:0;border-radius:13px;background:var(--mz-pop-grad,linear-gradient(135deg,#07C9B9,#0F8E86));color:var(--mz-pop-ink,#06352F);font-weight:800;font-size:16px;text-align:center;text-decoration:none;cursor:pointer;box-shadow:0 6px 16px rgba(7,201,185,.3)}
+  .si-cta:disabled{opacity:.6}
+  .si-wa{display:block;width:100%;margin-top:10px;padding:14px;border-radius:13px;background:#1FA855;color:#fff;font-weight:800;font-size:15px;text-align:center;text-decoration:none}
+  .si-ghost{display:block;width:100%;margin-top:10px;padding:12px;border:1px solid var(--mz-line,#E4E7EC);border-radius:13px;background:#fff;color:var(--mz-ink,#101A30);font-weight:700;font-size:14px;text-align:center;text-decoration:none}
+  .si-lab{display:block;text-align:left;font-size:12.5px;font-weight:600;color:var(--mz-ink,#101A30);margin:0 0 5px}
+  .si-link{display:inline-block;background:none;border:0;color:var(--mz-teal,#0F8E86);font-weight:700;font-size:13px;cursor:pointer;padding:9px 4px}
+  .si-foot{font-size:11.5px;line-height:1.5;color:var(--mz-muted,#6A7488);margin:16px 0 0}
+  .si-foot a{color:var(--mz-teal,#0F8E86);text-decoration:none}
+  /* Logged-out header subtitle: clean sans (the global greeting is still serif on main; #87 fixes it everywhere) */
+  header .greeting.si-sub{font-family:var(--mz-font-ui,'Hanken Grotesk',system-ui,sans-serif);font-weight:800;font-size:20px;letter-spacing:0}
 </style>
 </head>
 <body>
@@ -292,18 +307,17 @@ function fmt(d){if(!d)return '';const dt=new Date(d+'T00:00:00');return dt.toLoc
 function recovery(kind){
   const expired=kind==='expired';
   const sub=document.getElementById('sub');
-  if(sub)sub.textContent=expired?'Your link has expired':"Let's get you back in";
+  if(sub){sub.textContent=expired?'Your link has expired':'Welcome back';sub.classList.add('si-sub');}
   show(`
-  <div class="card" style="text-align:center">
-    <img src="milez-wa-header.png" alt="Milez Ahead" style="display:block;width:60%;max-width:200px;height:auto;margin:2px auto 14px">
-    <div style="font-size:16px;font-weight:800;color:var(--navy);margin-bottom:8px">${expired?'This link has expired':'This link arrived without its code'}</div>
-    <p style="font-size:14px;color:var(--muted);margin:0 0 8px">You are in the right place — this is the genuine Milez Ahead trips page.</p>
-    <p style="font-size:14px;color:var(--muted);margin:0 0 16px">To keep your trips private, the page only opens from the personal link we send you on WhatsApp${expired?', and the code on this one has timed out':", and the one you tapped came through without its code"}. Tap below and we'll send you a fresh one straight away.</p>
-    ${APP_LOGIN?`<button type="button" onclick="showSignIn()" style="display:block;width:100%;margin-bottom:10px;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;font-weight:800;font-size:15px;padding:14px;border:0;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(12,139,134,.3)">📱 Sign in with my number</button>`:''}
-    <a href="${WA_ASK}" style="display:block;margin-bottom:10px;background:linear-gradient(135deg,#25b563,#128c50);color:#fff;font-weight:800;font-size:15px;padding:14px;border-radius:14px;text-decoration:none;box-shadow:0 6px 16px rgba(18,140,80,.3)">💬 Send me my link on WhatsApp</a>
-    <a href="tel:+${WA_NUM}" style="display:block;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:14px;padding:12px;border-radius:14px;text-decoration:none">📞 Call the control room</a>
-    <p class="hint" style="margin-top:16px;text-align:center">${APP_LOGIN?'We only ever send a one-time code to your own number. We never ask for a password or card details on this page.':'We will never ask you for a password, an OTP or card details on this page.'}</p>
-    <p class="hint" style="text-align:center;margin-top:10px">Milez Ahead · Executive Travel Concierge<br>+27 79 972 2798 · <a href="https://milezahead.co.za" style="color:var(--teal)">milezahead.co.za</a> · <a href="mailto:info@milezahead.co.za" style="color:var(--teal)">info@milezahead.co.za</a></p>
+  <div class="card si-card">
+    <h2 class="si-h">${expired?'Your link has expired':'Welcome back to Milez Ahead'}</h2>
+    <div class="si-rule"></div>
+    <p class="si-lead">You're in the right place — this is the genuine Milez Ahead trips page. For your privacy it opens only from the personal link we send you${expired?', and the code on this one has timed out':''}. Tap below and we'll send you a fresh one straight away.</p>
+    ${APP_LOGIN?`<button type="button" class="si-cta" onclick="showSignIn()">Sign in with my number</button>`:''}
+    <a class="si-wa" href="${WA_ASK}">💬 Send my link on WhatsApp</a>
+    <a class="si-ghost" href="tel:+${WA_NUM}">Call the control room</a>
+    <p class="si-foot">We only ever send a one-time code to your own number — never a password or card details on this page.</p>
+    <p class="si-foot">Milez Ahead · Executive Travel Concierge<br>+27 79 972 2798 · <a href="https://milezahead.co.za">milezahead.co.za</a> · <a href="mailto:info@milezahead.co.za">info@milezahead.co.za</a></p>
   </div>`);
 }
 // ── Phone-OTP sign-in flow ──────────────────────────────────────────────────
@@ -315,26 +329,26 @@ function recovery(kind){
 function normZA(v){let d=(v||'').replace(/[^0-9]/g,'');if(!d)return null;if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('27'))d=d.slice(2);d=d.replace(/^0+/,'');return d.length===9?'+27'+d:null;}
 let SI_PHONE='';
 function showSignIn(){
-  const sub=document.getElementById('sub'); if(sub)sub.textContent='Sign in to your app';
+  const sub=document.getElementById('sub'); if(sub){sub.textContent='Sign in to your app';sub.classList.add('si-sub');}
   show(`
-  <div class="card" style="text-align:center">
-    <img src="milez-wa-header.png" alt="Milez Ahead" style="display:block;width:60%;max-width:200px;height:auto;margin:2px auto 14px">
-    <div style="font-size:16px;font-weight:800;color:var(--navy);margin-bottom:6px">Sign in to your Milez app</div>
-    <p style="font-size:14px;color:var(--muted);margin:0 0 14px">Enter your mobile number and we'll text you a one-time code. Your trips then stay on this device — ready even if WhatsApp is down.</p>
+  <div class="card si-card">
+    <h2 class="si-h">Welcome back</h2>
+    <div class="si-rule"></div>
+    <p class="si-lead">Your trips, your driver and your account — one tap away. Enter your mobile number and we'll text you a one-time code. It then stays on this device, ready even if WhatsApp is down.</p>
     <div id="siStep1">
-      <label class="lab" style="display:block;text-align:left">Mobile number</label>
+      <label class="si-lab">Mobile number</label>
       <input id="si_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="082 123 4567">
-      <button class="btn" id="si_send" style="margin-top:12px" onclick="siSend()">Text me a code</button>
+      <button class="si-cta" id="si_send" style="margin-top:14px" onclick="siSend()">Text me a code</button>
     </div>
     <div id="siStep2" style="display:none">
-      <label class="lab" style="display:block;text-align:left">Enter the 6-digit code</label>
-      <input id="si_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="— — — — — —">
-      <button class="btn" id="si_verify" style="margin-top:12px" onclick="siVerify()">Sign in</button>
-      <button type="button" onclick="showSignIn()" style="margin-top:8px;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer">Use a different number</button>
+      <label class="si-lab">Enter your 6-digit code</label>
+      <input id="si_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="— — — — — —" style="text-align:center;letter-spacing:.35em;font-size:18px;font-weight:700">
+      <button class="si-cta" id="si_verify" style="margin-top:14px" onclick="siVerify()">Sign in</button>
+      <button type="button" class="si-link" onclick="showSignIn()">Use a different number</button>
     </div>
     <div id="si_msg" class="hint" style="margin-top:12px;min-height:18px"></div>
-    <button type="button" onclick="recovery('missing')" style="margin-top:4px;background:none;border:0;color:var(--teal);font-weight:700;font-size:13px;cursor:pointer">← Back</button>
-    <p class="hint" style="margin-top:14px">The code only ever goes to your own number. We never ask for a password or card details.</p>
+    <button type="button" class="si-link" onclick="recovery('missing')">← More ways to sign in</button>
+    <p class="si-foot">The code only ever goes to your own number. We never ask for a password or card details.</p>
   </div>`);
 }
 async function siSend(){
