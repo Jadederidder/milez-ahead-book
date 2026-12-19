@@ -35,10 +35,12 @@
 
   /* ---------- MAP AREA (the hero, fills the space between banner and tab bar) ---------- */
   .maparea{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#0C1426}
-  #map{position:absolute;inset:0;background:transparent}
-  /* on-brand SATELLITE-style fallback if Google Maps can't authorise this referrer
-     (in-app webview / preview domains not on the key allow-list). Keeps the hero premium. */
-  .map-fb{position:absolute;inset:0;background:
+  /* #map sits ABOVE .map-fb — real satellite tiles paint over the on-brand aerial
+     when they arrive, so a slow tile load shows the aerial only briefly. */
+  #map{position:absolute;inset:0;z-index:1;background:transparent}
+  /* on-brand SATELLITE-style aerial, permanently BEHIND #map. Shows while tiles load,
+     and stays if Google Maps genuinely can't authorise (auth/script failure). Premium. */
+  .map-fb{position:absolute;inset:0;z-index:0;background:
       radial-gradient(520px 380px at 20% 16%,#7a8670,transparent 62%),
       radial-gradient(500px 440px at 84% 74%,#5c6a58,transparent 62%),
       radial-gradient(640px 520px at 62% 40%,#848f78,transparent 66%),
@@ -336,8 +338,12 @@ function initMap(){
   _map=new google.maps.Map(el('map'),{center:_me||SA_CENTER,zoom:_me?15:11,disableDefaultUI:true,gestureHandling:'greedy',
     clickableIcons:false,mapTypeId:'hybrid',tilt:0,backgroundColor:'transparent'});
   _tilesOk=false;
+  // NON-DESTRUCTIVE load. 'tilesloaded' is flaky on mobile / in-app webviews — it can
+  // take far longer than a few seconds to fire even while tiles are actually painting.
+  // So we NEVER fall back on "tilesloaded hasn't fired yet": #map stays, the aerial
+  // shows underneath, and real tiles paint over it on arrival. We only hard-remove #map
+  // on a genuine failure — gm_authFailure, the script onerror, or the no-SDK timeout.
   google.maps.event.addListenerOnce(_map,'tilesloaded',()=>{_tilesOk=true;});
-  setTimeout(()=>{ if(!_tilesOk)mapFallback(); },4500); // tiles refused (referrer lock) → reveal fallback
   placeMe();
   if(_state==='live')drawLive(_live,true);
 }
