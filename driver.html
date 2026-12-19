@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <title>Milez Ahead — Your driver</title>
+<link rel="stylesheet" href="member-tokens.css">
 <style>
   :root{ --navy:#1d2a4d; --teal:#0c8b86; --teal2:#13a89c; --gold:#c79a3b; --ink:#1f2430; --muted:#6b7280; --bg:#f4f1ea; --line:#e7e3da; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -44,9 +45,21 @@
   .foot{padding:14px;text-align:center;color:#9aa1ab;font-size:11.5px}
   .state{padding:70px 24px;text-align:center}.state .em{font-size:42px}.state h2{margin:14px 0 6px;color:var(--navy)}.state p{color:var(--muted)}
   .spin{display:inline-block;width:20px;height:20px;border:2.5px solid #cdd6e6;border-top-color:#0c8b86;border-radius:50%;animation:s .7s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+  /* Shared member-app bar: persistent Back + Home so no screen is a dead-end */
+  .mzbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;background:var(--mz-navy,#17233F);padding:calc(env(safe-area-inset-top,0px) + 11px) 12px 11px}
+  .mzbar .nav{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;-webkit-appearance:none;appearance:none}
+  .mzbar .nav:active{background:rgba(255,255,255,.22)}
+  .mzbar .nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .mzbar .wm{flex:1;text-align:center;font-size:14px;font-weight:800;letter-spacing:.2em;color:var(--mz-ivory,#F6F2E9);white-space:nowrap}
+  .mzbar .wm b{color:var(--mz-gold,#C3912F)}
 </style>
 </head>
 <body>
+<div class="mzbar">
+  <button type="button" class="nav" aria-label="Back" onclick="mzBack()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="wm">MILEZ&nbsp;<b>AHEAD</b></div>
+  <a class="nav" aria-label="Home" href="profile.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M6 10v10h4v-6h4v6h4V10"/></svg></a>
+</div>
 <div class="wrap">
   <header><div class="grid"></div><div class="kick">Milez Ahead</div><div class="ttl">Your driver for this trip</div></header>
   <main id="main"><div class="state"><div class="spin"></div></div></main>
@@ -58,6 +71,9 @@ const qs=new URLSearchParams(location.search); const T=qs.get('t')||qs.get('toke
 const main=document.getElementById('main');
 const esc=s=>(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 function state(em,t,m){main.innerHTML=`<div class="state"><div class="em">${em}</div><h2>${t}</h2><p>${m}</p></div>`;}
+// App-bar Back: go to the real previous screen; if opened cold (no history),
+// fall back to the live-tracking parent, else the app home.
+function mzBack(){ if(history.length>1){history.back();return;} location.href = T ? ('track.html?token='+encodeURIComponent(T)) : 'profile.html'; }
 
 function toggleMore(){
   const m=document.getElementById('more'), b=document.getElementById('rm');

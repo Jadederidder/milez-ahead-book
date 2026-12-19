@@ -4,7 +4,8 @@
 <meta charset="utf-8" />
 <link rel="icon" type="image/png" href="/milez-icon-512.png" />
 <link rel="apple-touch-icon" href="/milez-icon-512.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="member-tokens.css" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Milez Ahead — Gift a trip</title>
 <meta name="description" content="Gift one of your Milez Ahead trips to a friend." />
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -16,9 +17,21 @@
   .field { width:100%; border:1px solid #d8dee9; border-radius:.625rem; padding:.65rem .85rem; font-size:.95rem; outline:none; transition:border-color .15s, box-shadow .15s; }
   .field:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,120,128,.12); }
   .lbl { display:block; font-size:.8rem; font-weight:600; color:var(--navy); margin-bottom:.3rem; }
+  /* Shared member-app bar: persistent Back + Home so no screen is a dead-end */
+  .mzbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;background:var(--mz-navy,#17233F);padding:calc(env(safe-area-inset-top,0px) + 11px) 12px 11px}
+  .mzbar .nav{width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;-webkit-appearance:none;appearance:none}
+  .mzbar .nav:active{background:rgba(255,255,255,.22)}
+  .mzbar .nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .mzbar .wm{flex:1;text-align:center;font-size:14px;font-weight:800;letter-spacing:.2em;color:var(--mz-ivory,#F6F2E9);white-space:nowrap}
+  .mzbar .wm b{color:var(--mz-gold,#C3912F)}
 </style>
 </head>
 <body class="bg-slate-50 text-slate-800">
+  <div class="mzbar">
+    <button type="button" class="nav" aria-label="Back" onclick="mzBack()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="wm">MILEZ&nbsp;<b>AHEAD</b></div>
+    <a class="nav" aria-label="Home" href="profile.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M6 10v10h4v-6h4v6h4V10"/></svg></a>
+  </div>
   <main class="mx-auto max-w-md px-4 py-8">
     <div class="rounded-2xl bg-white p-6 shadow-lg ring-1 ring-black/5">
       <img src="/milez-wa-header.png" alt="Milez Ahead" class="mx-auto mb-4 h-16 object-contain" />
@@ -67,6 +80,8 @@
   </main>
 
 <script>
+  // App-bar Back: real previous screen if any, else the app home (hub).
+  function mzBack(){ if(history.length>1){history.back();return;} location.href='profile.html'; }
   const BASE = 'https://izslchhcavckowatgbel.supabase.co/functions/v1/member-gift'
   const ANON = 'sb_publishable_ITCnCcqKXF56UearfrSBYg_SXy3QtE8'
   const HEAD = { 'Content-Type': 'application/json', 'apikey': ANON, 'Authorization': 'Bearer ' + ANON }
