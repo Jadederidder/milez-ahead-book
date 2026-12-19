@@ -166,12 +166,29 @@ const Q=new URLSearchParams(location.search);
 const H=new URLSearchParams((location.hash||'').replace(/^#/,''));
 const S=Q.get('s')||Q.get('token')||Q.get('t')||H.get('s')||H.get('token')||'';
 // Home-screen app support: remember the newest token so the installed icon
-// works without a fresh WhatsApp link (tokens now live 30 days).
+// works without a fresh link.
 let TOKEN=S;
 try{ if(S){localStorage.setItem('mz_s',S);} else {TOKEN=localStorage.getItem('mz_s')||'';} }catch(_){}
-// Hardening: the token never lingers in the address bar / browser history —
-// stored above, then stripped. The link itself still works everywhere.
-try{ if(S){const u=new URL(location.href);['s','token','t'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);} }catch(_){}
+// In-app browsers (WhatsApp / Instagram / Facebook / Messenger) CANNOT install a
+// PWA, so to save the app the member must hop to Chrome/Safari. That "Open in
+// browser" handoff copies the CURRENT url — so the token has to still be reachable
+// in it, or the external browser lands code-less and bounces the member back into
+// WhatsApp forever (the install dead-loop JD hit). We therefore keep the token in
+// the URL FRAGMENT (never sent to the server, kept out of request logs / Referer)
+// WHILE inside an in-app browser, and strip it entirely in a real browser once it
+// is safely persisted to localStorage.
+const UA=navigator.userAgent||'';
+const IN_APP_BROWSER=/(WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/)/i.test(UA);
+try{
+  const u=new URL(location.href);
+  ['s','token','t'].forEach(k=>u.searchParams.delete(k));
+  if(IN_APP_BROWSER && TOKEN){
+    u.hash='s='+encodeURIComponent(TOKEN); // survives the Open-in-Chrome/Safari hop
+  } else {
+    u.hash=''; // real browser / installed app — token already in localStorage
+  }
+  history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);
+}catch(_){}
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Drawn line icons — one visual voice, no emoji (the premium pass, 2026-08-20).
 const _i=p=>`<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
@@ -854,5 +871,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="member-install.js" defer></script>
 </body>
 </html>

@@ -28,6 +28,13 @@
   --mz-teal-2:#15A79B;       /* lighter teal — gradient partner */
   --mz-teal-glow:#2FD0C2;    /* live accent on cabin */
 
+  /* Light e-hailing direction (JD 19 Dec: member app is crisp white + popping
+     colour; the dark "cabin" surface is retired — see DESIGN.md decisions). */
+  --mz-canvas-cool:#EEF2F7;  /* crisp cool-white member canvas */
+  --mz-pop:#07C9B9;          /* vivid live/motion accent on white */
+  --mz-pop-grad:linear-gradient(135deg,#0ED8C6,#06AEA0); /* primary-CTA fill */
+  --mz-pop-ink:#06352F;      /* dark glyph/text ON a pop fill (AA on pop) */
+
   /* Text + hairlines ------------------------------------------------------ */
   --mz-muted:#6A7488;
   --mz-line:#E6E0D3;
