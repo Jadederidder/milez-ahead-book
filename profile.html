@@ -110,6 +110,7 @@
   .tc-step button:disabled{opacity:.35;cursor:default}
   .tc-step output{min-width:36px;text-align:center;font-size:18px;font-weight:700;color:var(--navy)}
   .tc-err{margin-top:12px;background:#fdecec;color:#c0392b}
+  .tc-note{margin-top:8px;font-size:13px;line-height:1.5;color:var(--muted)}.tc-note a{color:var(--teal);font-weight:700}
   .tc-diff{display:grid;grid-template-columns:84px 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
   .tc-diff:last-child{border-bottom:0}
   .tc-dl{grid-row:1/3;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);padding-top:2px}
@@ -235,6 +236,7 @@
 const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
 const WA_NUM='27799722798';
 const WA_ASK='https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Please send my secure Milez Ahead trips link');
+function waCallMe(ref){return 'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent('Call me — I’d like to update the passengers/bags on my trip'+(ref?' '+ref:'')+'.');}
 // Tolerant token read. The code normally arrives as ?s=<token>, but a link can
 // reach the client mangled — re-shared, copied by hand, or (2026-08-22) sent by
 // a notice whose button carried no code at all. Accept every shape we've ever
@@ -607,7 +609,11 @@ function editTrip(i){openTripChange(i);}
 function openTripChange(i){
   const t=(window._data.trips||[])[i]; if(!t)return;
   document.querySelectorAll('.mz-ov.mz-tc').forEach(x=>x.remove());
-  const hasLoad=Number.isInteger(t.passengers);
+  const known=Number.isInteger(t.passengers);
+  // A priced trip (fare > 0) can't have passengers/bags edited here: its fare was priced from them and
+  // nothing re-prices it on edit, so a consultant re-quotes it. (The server refuses it too — price_review.)
+  const priced=Number(t.fare)>0;
+  const hasLoad=known&&!priced;
   const cur={date:t.trip_date,time:t.pickup_time?String(t.pickup_time).slice(0,5):'',pick:t.pickup_address||'',drop:t.dropoff_address||'',pax:hasLoad?t.passengers:null,bags:hasLoad?(t.luggage||0):null};
   const st=Object.assign({},cur);
   let step='edit',err='',review=null,busy=false,loadBlocked=false;
@@ -631,7 +637,8 @@ function openTripChange(i){
         +'<div class="tc-sec"><div class="tc-h">Where</div>'
         +'<label class="lab" for="tc-pick">Pick-up address '+chg('pick')+'</label><input id="tc-pick" maxlength="300" value="'+esc(st.pick)+'">'
         +'<label class="lab" for="tc-drop">Drop-off address '+chg('drop')+'</label><input id="tc-drop" maxlength="300" value="'+esc(st.drop)+'"></div>'
-        +(hasLoad?'<div class="tc-sec"><div class="tc-h">Who &amp; bags</div>'+stepper('pax','Passengers',1,14)+stepper('bags','Bags',0,20)+'</div>':'')
+        +(hasLoad?'<div class="tc-sec"><div class="tc-h">Who &amp; bags</div>'+stepper('pax','Passengers',1,14)+stepper('bags','Bags',0,20)+'</div>'
+          :(known&&priced?'<div class="tc-sec"><div class="tc-h">Who &amp; bags</div><div class="tc-note">Passengers and bags can change the price, so a consultant re-quotes them. <a href="'+esc(waCallMe(t.ref))+'" target="_blank" rel="noopener">Ask us to update them on WhatsApp</a>.</div></div>':''))
         +err_html
         +'<div class="mz-dbtns"><button type="button" class="mz-dcancel tc-cancel">Cancel</button><button type="submit" class="mz-dok" id="tc-go"'+(dirty()?'':' disabled')+'>Review changes</button></div></form>';
     }else{

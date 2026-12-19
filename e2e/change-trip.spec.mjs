@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test'
 import { context, installMock } from './fixtures.mjs'
 
-async function boot(page, width = 390) {
+// Default trip is a CREDIT trip (no fare) so the passengers/bags steppers show; pass keepFare to get a priced trip.
+async function boot(page, width = 390, keepFare = false) {
   await page.setViewportSize({ width, height: 800 })
-  await page.addInitScript((c) => { window.__ctx = c }, context())
+  const ctx = context()
+  if (!keepFare) ctx.trips.forEach((t) => { t.fare = null })
+  await page.addInitScript((c) => { window.__ctx = c }, ctx)
   await page.addInitScript(installMock)
   await page.goto('/profile.html')
   await page.waitForSelector('#sub')
@@ -15,6 +18,23 @@ const calls = (page, a) => page.evaluate((x) => window.__calls.filter((c) => c.a
 const sheet = (page) => page.locator('.mz-tc form.tc')
 
 test.describe('Change trip — guided edit', () => {
+  test('a PRICED trip hides passengers/bags (fare would go stale) and points to a consultant; when/where still editable', async ({ page }) => {
+    await boot(page, 390, true)
+    await open(page)
+    await expect(page.locator('#tc-v-pax')).toHaveCount(0)
+    await expect(page.locator('#tc-v-bags')).toHaveCount(0)
+    await expect(sheet(page)).toContainText('can change the price')
+    const href = await sheet(page).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')
+    expect(href).toMatch(/^https:\/\/wa\.me\/\d+\?text=/)
+    await page.locator('#tc-drop').fill('V&A Waterfront, Cape Town')
+    await page.locator('#tc-go').click()
+    await page.getByRole('button', { name: 'Confirm change' }).click()
+    await expect(sheet(page)).toHaveCount(0)
+    const [c] = await calls(page, 'trip_amend')
+    expect('passengers' in c).toBe(false) // never sent for a priced trip
+    expect('luggage' in c).toBe(false)
+  })
+
   test('opens as a sheet pre-filled with the current trip; nothing to review until something changes', async ({ page }) => {
     await boot(page)
     await open(page)
