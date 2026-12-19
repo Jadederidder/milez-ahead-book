@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Milez">
 <link rel="apple-touch-icon" href="milez-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="member-tokens.css">
 <style>
   /* Local palette names kept; values now resolve from member-tokens.css
@@ -19,7 +19,7 @@
      unchanged — it is redesigned in Phase 2, not reskinned here. */
   :root{ --navy:var(--mz-ink); --teal:var(--mz-teal); --teal2:var(--mz-teal-2); --gold:var(--mz-gold); --ink:var(--mz-ink); --muted:var(--mz-muted); --bg:var(--mz-ivory); --line:var(--mz-line); }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--mz-font-ui);-webkit-font-smoothing:antialiased}
   .wrap{max-width:540px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
   /* The painted top — header + next trip flow as ONE navy→teal canvas ("Signature
      Flow" top, JD-approved 2026-08-20). Everything below it stays calm. */
@@ -93,6 +93,24 @@
   .whereto .wt{font-weight:800;font-size:16px;color:var(--navy)}
   .whereto .ws{font-size:11.5px;color:var(--muted);margin-top:1px}
   .whereto .go{margin-left:auto;color:var(--gold);font-size:20px;font-weight:800}
+  /* Membership passport — Phase 2. The member's cover, rides and renewal made a
+     visible hero element on the home (was hidden in the statement section + a
+     tiny header chip). Daylight surface: ivory card, gold hairline, engraved
+     monogram, Fraunces numerals, mono labels. */
+  .passport{position:relative;overflow:hidden;background:var(--mz-ivory-card);border:1px solid var(--mz-line-gold);border-radius:var(--mz-radius-lg);padding:15px 17px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,30,50,.05)}
+  .passport::after{content:"M";position:absolute;right:2px;bottom:-30px;font-family:var(--mz-font-display);font-weight:600;font-size:116px;line-height:1;color:var(--mz-gold);opacity:.08;pointer-events:none}
+  .passport .pk{font-family:var(--mz-font-data);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--mz-gold);font-weight:600}
+  .passport .prow{display:flex;gap:16px;margin-top:12px;position:relative}
+  .passport .pm{flex:1;min-width:0}
+  .passport .pm .v{font-family:var(--mz-font-display);font-weight:600;font-size:25px;color:var(--mz-ink);line-height:1;letter-spacing:-.01em}
+  .passport .pm .v small{font-size:12px;color:var(--mz-muted);font-weight:500;letter-spacing:0}
+  .passport .pm .l{font-family:var(--mz-font-data);font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--mz-muted);margin-top:6px}
+  .passport .ppol{margin-top:13px;padding-top:12px;border-top:1px solid var(--mz-line);position:relative}
+  .passport .ppol .prr{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;margin-top:7px}
+  .passport .ppol .prr:first-child{margin-top:0}
+  .passport .ppol .pnm{color:var(--mz-ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .passport .ppol .pvv{flex-shrink:0;font-family:var(--mz-font-data);color:var(--mz-ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .passport .pview{position:relative;display:inline-block;margin-top:13px;font-family:var(--mz-font-data);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mz-gold);text-decoration:none;cursor:pointer;background:none;border:none;padding:0}
   main{padding-bottom:86px}
   .navbar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:540px;height:64px;
     background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
@@ -284,6 +302,44 @@ function timeOptions(cur){
 }
 function editTrip(i){const el=document.getElementById('edit-'+i);if(el)el.style.display=el.style.display==='none'?'block':'none';}
 function val(id){const el=document.getElementById(id);return el?el.value:'';}
+// The next policy renewal, as a short "Mon YYYY" label. policy_renewal_date is
+// the policy anniversary that resets the annual credits; we roll it forward to
+// the next occurrence on/after today so "Renews" always reads as a future date.
+// Returns null (field hidden) when absent or unparseable — older API responses
+// that predate renewal_date still render the passport cleanly.
+function nextRenewal(s){
+  if(!s)return null;
+  const d=new Date(String(s).length<=10?s+'T00:00:00':s);
+  if(isNaN(d.getTime()))return null;
+  const now=new Date();now.setHours(0,0,0,0);
+  let r=new Date(now.getFullYear(),d.getMonth(),d.getDate());
+  if(r<now)r=new Date(now.getFullYear()+1,d.getMonth(),d.getDate());
+  return r.toLocaleDateString('en-ZA',{month:'short',year:'numeric'});
+}
+// The membership passport: cover (included radius), rides remaining and renewal,
+// read from the client-profile payload on window._data. Only members (clients
+// with a credits balance or >1 policy) get a passport; a private/one-off client
+// returns '' so nothing renders. Multi-policy clients get cover + renewal as the
+// headline metrics and a per-policy rides list beneath.
+function passportHtml(){
+  const d=window._data||{};
+  const c=d.credits; // { total, used, left } | null
+  const pols=(Array.isArray(d.policies)&&d.policies.length>1)?d.policies:null;
+  if(!c&&!pols)return '';
+  const cover=Number(d.cover_km)||50;
+  const ren=nextRenewal(d.renewal_date);
+  const metrics=[];
+  if(!pols&&c)metrics.push(`<div class="pm"><div class="v">${Number(c.left)||0}<small>/${Number(c.total)||0}</small></div><div class="l">Trips remaining</div></div>`);
+  metrics.push(`<div class="pm"><div class="v">${cover}<small>km</small></div><div class="l">Included cover</div></div>`);
+  if(ren)metrics.push(`<div class="pm"><div class="v" style="font-size:19px">${esc(ren)}</div><div class="l">Renews</div></div>`);
+  const polList=pols?`<div class="ppol">${pols.map(pb=>`<div class="prr"><span class="pnm">${pb.policy_number?esc(pb.policy_number):'Policy'}</span><span class="pvv">${Number(pb.left)||0} / ${Number(pb.total)||0} trips</span></div>`).join('')}</div>`:'';
+  return `<section class="passport" aria-label="Your membership">
+      <div class="pk">Your membership</div>
+      <div class="prow">${metrics.join('')}</div>
+      ${polList}
+      <button type="button" class="pview" onclick="openSec('statement')">View statement ›</button>
+    </section>`;
+}
 function render(p,trips,places){
   const upcoming=trips.filter(isUpcoming), past=trips.filter(t=>!isUpcoming(t));
   // Policy statement (family model): when the server sends a whole-policy trip
@@ -405,6 +461,7 @@ function render(p,trips,places){
       <span><span class="wt">Where to?</span><div class="ws">Book a trip — airport, home, anywhere</div></span>
       <span class="go">›</span>
     </a>
+    ${passportHtml()}
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
       ${tile('trips','o2',IC.case,'My trips', upcoming.length?'upcoming':'', upcoming.length||'')}
       ${tile('statement','o3',IC.doc,'Statement','','')}

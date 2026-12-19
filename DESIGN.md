@@ -55,7 +55,7 @@ Phase 1 migrated the two core surfaces. These remain on their own palettes and m
 | `book.html`, `extras.html` | profile-family | Phase 4 (booking) |
 | `pay.html` | green `--brand:#0f7a52` | Phase 4 (payment) |
 | `index.html`, `gift.html` | teal `#007880` + lime `#8bc53f` accent | later (secondary surfaces) |
-| `theme-color` meta (PWA chrome) | `#1d2a4d` across pages | Phase 2 (align to `--mz-ink`) |
+| `theme-color` meta (PWA chrome) | `#1d2a4d` across pages | Phase 2b fast-follow (align to `--mz-ink`; spans 6 pages, kept out of the passport PR) |
 
 ## Decisions Log
 | Date | Decision | Rationale |
@@ -63,3 +63,6 @@ Phase 1 migrated the two core surfaces. These remain on their own palettes and m
 | 18 Dec 2026 | Member design system created & approved | /design-consultation; premium concierge direction, dual-surface, unified palette. |
 | 18 Dec 2026 | Keep Fraunces; add Hanken Grotesk + IBM Plex Mono | Brand continuity + premium pairing + instrument numerals. |
 | 19 Dec 2026 | Phase 1 token layer; migrate profile + track | Single source of truth; end the four-way palette drift, core surfaces first. |
+| 19 Dec 2026 | Phase 2: membership passport on the home + type system adopted (body → Hanken, Fraunces numerals, Plex Mono labels) | Membership was invisible (hidden in the statement section + a tiny header chip); the passport makes cover / trips / renewal a hero element — the thing ride-hail structurally can't offer. |
+| 19 Dec 2026 | "Cover" is an **included radius** (`cover_radius_km`), not a depleting km balance | Verified against `client-profile` + `getTripBalance`: trips beyond the radius bill excess-km credit (`cr_excess_km`). Passport reads "Included cover · {km}", never an invented countdown. |
+| 19 Dec 2026 | Renewal sourced from `policy_renewal_date`, rolled to the next anniversary | The column already drives the annual credit window; DRIVE PR surfaces it as `renewal_date` (additive). `nextRenewal()` shows the upcoming "Mon YYYY"; hidden when absent. |
