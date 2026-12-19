@@ -5,6 +5,23 @@
 <link rel="icon" type="image/png" href="/milez-icon-512.png" />
 <link rel="apple-touch-icon" href="/milez-icon-512.png" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Root front door: a signed-in member landing on the bare domain goes straight to
+     the map-hero home (home.html). Runs before anything renders, so no flash of the
+     booking form. Companion / public booking deep-links (mode/ref/sig/exp) and
+     anyone without a member session keep this public booking form exactly as today. -->
+<script>
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('mode')||q.get('ref')||q.get('sig')||q.get('exp')) return; // Netstar Companion / public booking link — leave the form
+    var h=new URLSearchParams((location.hash||'').replace(/^#/,''));
+    var urlTok=q.get('s')||q.get('token')||q.get('t')||h.get('s')||h.get('token')||'';
+    var tok=urlTok||(function(){try{return localStorage.getItem('mz_s')||'';}catch(_){return'';}})();
+    if(!tok) return; // no member session — keep the public booking form (today's root)
+    location.replace('home.html'+(urlTok?((location.search||'')+(location.hash||'')):''));
+  }catch(_){}
+})();
+</script>
 <title>Milez Ahead — Book Your Trip</title>
 <meta name="description" content="Milez Ahead · Executive Travel Concierge. Book your chauffeured trip online." />
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
