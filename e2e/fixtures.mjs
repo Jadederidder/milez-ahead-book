@@ -22,18 +22,33 @@ export const context = () => ({
   ],
   cover_km: 50, renewal_date: '2027-03-01', rate_prompt: null,
   places: [
-    { id: 'p1', label: 'Home — the house on the corner with the blue gate', address: "24 St John's Wood Crescent, Claremont, Cape Town, Western Cape, 7708" },
+    { id: 'p1', label: 'Home — the house on the corner with the blue gate', address: "24 St John's Wood Crescent, Claremont, Cape Town, Western Cape, 7708", notes: 'Gate code 1234 — ring Unit 4' },
     { id: 'p2', label: 'Office', address: '1 Long Street, Cape Town City Centre' },
   ],
   trips: [trip({ id: 't1' }), trip({ id: 'p1', status: 'completed', trip_date: D(-9), ref: 'DRV-20261210-AAAA' }), trip({ id: 'p2', status: 'completed', trip_date: D(-30), ref: 'DRV-20261119-BBBB', fare: 845 })],
   statement: null,
+  notes_supported: true,
 })
 // Installed before any page script: pins the token and answers client-profile locally.
+// window.__calls records every request body; window.__placeFail / __placeDelay shape place_update.
 export const installMock = () => {
   try { localStorage.setItem('mz_s', 'fixture-token') } catch (_) {}
+  window.__calls = []
   const real = window.fetch.bind(window)
+  const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } })
   window.fetch = async (u, o) => {
     if (String(u).indexOf('client-profile') === -1) return real(u, o)
-    return new Response(JSON.stringify(window.__ctx), { status: 200, headers: { 'content-type': 'application/json' } })
+    const b = JSON.parse((o && o.body) || '{}')
+    window.__calls.push(b)
+    if (b.action === 'place_update') {
+      if (window.__placeDelay) await new Promise((r) => setTimeout(r, window.__placeDelay))
+      if (window.__placeNetworkError) throw new TypeError('Failed to fetch')
+      if (window.__placeFail) return J({ error: window.__placeFail })
+      const pl = window.__ctx.places.find((p) => p.id === b.id)
+      if (!pl) return J({ error: "We couldn't find that place — it may have been removed." })
+      Object.assign(pl, { label: b.label, address: b.address }, b.notes !== undefined ? { notes: b.notes } : {})
+      return J({ ok: true, places: window.__ctx.places, notes_supported: !!window.__ctx.notes_supported })
+    }
+    return J(window.__ctx)
   }
 }
