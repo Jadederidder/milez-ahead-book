@@ -166,7 +166,9 @@ const Q=new URLSearchParams(location.search);
 const H=new URLSearchParams((location.hash||'').replace(/^#/,''));
 const S=Q.get('s')||Q.get('token')||Q.get('t')||H.get('s')||H.get('token')||'';
 // Home-screen app support: remember the newest token so the installed icon
-// works without a fresh link.
+// works without a fresh link. A WhatsApp-link token lives 30 days; the token
+// minted by app sign-in (below) lives 180 days, so a signed-in installed icon
+// rarely needs a fresh OTP.
 let TOKEN=S;
 try{ if(S){localStorage.setItem('mz_s',S);} else {TOKEN=localStorage.getItem('mz_s')||'';} }catch(_){}
 // In-app browsers (WhatsApp / Instagram / Facebook / Messenger) CANNOT install a
@@ -189,6 +191,21 @@ try{
   }
   history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);
 }catch(_){}
+// ── Phase 2 · phone-OTP app sign-in (Resilient Customer App) ────────────────
+// Lets a repeat rider sign in with their number and keep their trips on this
+// device with NO fresh WhatsApp link — the exact thing that strands people in a
+// WhatsApp outage. Ships OFF: the zero-login link (Tier A) is untouched and its
+// "we never ask for an OTP" promise stays intact until this is switched on.
+// Flip APP_LOGIN here (one redeploy) AND set the server fn's CUSTOMER_APP_LOGIN
+// secret to go live. ?signin=1 force-shows the UI for a pre-flight on the real
+// page without a redeploy; the server fn still gates the actual sign-in.
+const ANON='sb_publishable_ITCnCcqKXF56UearfrSBYg_SXy3QtE8';
+const AUTH='https://izslchhcavckowatgbel.supabase.co/auth/v1';
+const LOGIN_FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/customer-login';
+const APP_LOGIN = (Q.get('signin')==='1') || false;
+// The "add to home screen" prompt is owned by the canonical member-install.js
+// banner (booking-site #88/#90), so profile.html no longer carries its own nudge
+// — one install prompt, never two.
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Drawn line icons — one visual voice, no emoji (the premium pass, 2026-08-20).
 const _i=p=>`<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
@@ -242,14 +259,78 @@ function recovery(kind){
     <div style="font-size:16px;font-weight:800;color:var(--navy);margin-bottom:8px">${expired?'This link has expired':'This link arrived without its code'}</div>
     <p style="font-size:14px;color:var(--muted);margin:0 0 8px">You are in the right place — this is the genuine Milez Ahead trips page.</p>
     <p style="font-size:14px;color:var(--muted);margin:0 0 16px">To keep your trips private, the page only opens from the personal link we send you on WhatsApp${expired?', and the code on this one has timed out':", and the one you tapped came through without its code"}. Tap below and we'll send you a fresh one straight away.</p>
+    ${APP_LOGIN?`<button type="button" onclick="showSignIn()" style="display:block;width:100%;margin-bottom:10px;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff;font-weight:800;font-size:15px;padding:14px;border:0;border-radius:14px;cursor:pointer;box-shadow:0 6px 16px rgba(12,139,134,.3)">📱 Sign in with my number</button>`:''}
     <a href="${WA_ASK}" style="display:block;margin-bottom:10px;background:linear-gradient(135deg,#25b563,#128c50);color:#fff;font-weight:800;font-size:15px;padding:14px;border-radius:14px;text-decoration:none;box-shadow:0 6px 16px rgba(18,140,80,.3)">💬 Send me my link on WhatsApp</a>
     <a href="tel:+${WA_NUM}" style="display:block;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:14px;padding:12px;border-radius:14px;text-decoration:none">📞 Call the control room</a>
-    <p class="hint" style="margin-top:16px;text-align:center">We will never ask you for a password, an OTP or card details on this page.</p>
+    <p class="hint" style="margin-top:16px;text-align:center">${APP_LOGIN?'We only ever send a one-time code to your own number. We never ask for a password or card details on this page.':'We will never ask you for a password, an OTP or card details on this page.'}</p>
     <p class="hint" style="text-align:center;margin-top:10px">Milez Ahead · Executive Travel Concierge<br>+27 79 972 2798 · <a href="https://milezahead.co.za" style="color:var(--teal)">milezahead.co.za</a> · <a href="mailto:info@milezahead.co.za" style="color:var(--teal)">info@milezahead.co.za</a></p>
   </div>`);
 }
+// ── Phone-OTP sign-in flow ──────────────────────────────────────────────────
+// Pure Supabase phone auth → the live send-sms-otp hook (BulkSMS), so the code
+// arrives by SMS and survives a WhatsApp outage. After verify we exchange the
+// session, via customer-login, for the same KIND of signed trips token the
+// WhatsApp link uses — but minted at 180 days (vs the link's 30) so the installed
+// app rarely re-auths. No password, no card details, no customer RLS.
+function normZA(v){let d=(v||'').replace(/[^0-9]/g,'');if(!d)return null;if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('27'))d=d.slice(2);d=d.replace(/^0+/,'');return d.length===9?'+27'+d:null;}
+let SI_PHONE='';
+function showSignIn(){
+  const sub=document.getElementById('sub'); if(sub)sub.textContent='Sign in to your app';
+  show(`
+  <div class="card" style="text-align:center">
+    <img src="milez-wa-header.png" alt="Milez Ahead" style="display:block;width:60%;max-width:200px;height:auto;margin:2px auto 14px">
+    <div style="font-size:16px;font-weight:800;color:var(--navy);margin-bottom:6px">Sign in to your Milez app</div>
+    <p style="font-size:14px;color:var(--muted);margin:0 0 14px">Enter your mobile number and we'll text you a one-time code. Your trips then stay on this device — ready even if WhatsApp is down.</p>
+    <div id="siStep1">
+      <label class="lab" style="display:block;text-align:left">Mobile number</label>
+      <input id="si_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="082 123 4567">
+      <button class="btn" id="si_send" style="margin-top:12px" onclick="siSend()">Text me a code</button>
+    </div>
+    <div id="siStep2" style="display:none">
+      <label class="lab" style="display:block;text-align:left">Enter the 6-digit code</label>
+      <input id="si_code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="— — — — — —">
+      <button class="btn" id="si_verify" style="margin-top:12px" onclick="siVerify()">Sign in</button>
+      <button type="button" onclick="showSignIn()" style="margin-top:8px;background:none;border:0;color:var(--muted);font-size:13px;cursor:pointer">Use a different number</button>
+    </div>
+    <div id="si_msg" class="hint" style="margin-top:12px;min-height:18px"></div>
+    <button type="button" onclick="recovery('missing')" style="margin-top:4px;background:none;border:0;color:var(--teal);font-weight:700;font-size:13px;cursor:pointer">← Back</button>
+    <p class="hint" style="margin-top:14px">The code only ever goes to your own number. We never ask for a password or card details.</p>
+  </div>`);
+}
+async function siSend(){
+  const phone=normZA(document.getElementById('si_phone').value);
+  const msg=document.getElementById('si_msg');
+  if(!phone){msg.textContent='Please enter a valid South African mobile number.';return;}
+  const btn=document.getElementById('si_send');btn.disabled=true;btn.textContent='Sending…';
+  try{
+    const r=await fetch(AUTH+'/otp',{method:'POST',headers:{'content-type':'application/json','apikey':ANON},body:JSON.stringify({phone,channel:'sms',create_user:true})});
+    if(!r.ok)throw new Error('otp');
+    SI_PHONE=phone;
+    document.getElementById('siStep1').style.display='none';
+    document.getElementById('siStep2').style.display='block';
+    msg.textContent='We texted a code to '+phone+'.';
+    const ci=document.getElementById('si_code');if(ci)ci.focus();
+  }catch(_){msg.textContent='We could not send a code just now — please try again, or tap “Send me my link on WhatsApp”.';btn.disabled=false;btn.textContent='Text me a code';}
+}
+async function siVerify(){
+  const code=(document.getElementById('si_code').value||'').replace(/[^0-9]/g,'');
+  const msg=document.getElementById('si_msg');
+  if(code.length<4){msg.textContent='Please enter the code we texted you.';return;}
+  const btn=document.getElementById('si_verify');btn.disabled=true;btn.textContent='Signing in…';
+  try{
+    const vr=await fetch(AUTH+'/verify',{method:'POST',headers:{'content-type':'application/json','apikey':ANON},body:JSON.stringify({phone:SI_PHONE,token:code,type:'sms'})});
+    const vd=await vr.json().catch(()=>({}));
+    if(!vr.ok||!vd.access_token)throw new Error('verify');
+    const lr=await fetch(LOGIN_FN,{method:'POST',headers:{'content-type':'application/json','apikey':ANON,'authorization':'Bearer '+vd.access_token}});
+    if(lr.status===503){msg.textContent='App sign-in isn’t switched on yet — please use “Send me my link on WhatsApp”.';btn.disabled=false;btn.textContent='Sign in';return;}
+    const ld=await lr.json().catch(()=>({}));
+    if(ld.linked&&ld.token){TOKEN=ld.token;try{localStorage.setItem('mz_s',TOKEN);}catch(_){}msg.textContent='';load();return;}
+    msg.innerHTML='We couldn’t find any Milez trips for '+esc(SI_PHONE)+'.<br>If you’ve booked before, your number on file may differ — tap “Send me my link on WhatsApp”.';
+    btn.disabled=false;btn.textContent='Sign in';
+  }catch(_){msg.textContent='That code didn’t work — please check it and try again.';btn.disabled=false;btn.textContent='Sign in';}
+}
 async function load(){
-  if(!TOKEN){recovery('missing');return;}
+  if(!TOKEN){APP_LOGIN?showSignIn():recovery('missing');return;}
   let r;
   try{ r=await call({action:'context'}); }
   catch(_){ document.getElementById('sub').textContent='Connection problem'; show('<div class="msg err">We could not reach Milez Ahead just now — please check your signal and reload this page.</div>'); return; }
