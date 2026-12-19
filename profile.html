@@ -45,7 +45,7 @@
   body.has-trip .tileF .ts{display:none}
   body.has-trip .tileF .orb{width:24px;height:24px;font-size:13px}
   body.has-trip .tileF .tl{margin-top:3px}
-  body.has-trip .actIn{padding:6px 2px}
+  body.has-trip .actIn.tile{padding:8px 10px;min-height:50px}
   body.has-trip .whereto{padding:10px 16px}
   body.has-trip .chatbar{padding:9px!important;margin-bottom:8px!important}
   /* Drawn line icons (no emoji) */
@@ -55,6 +55,15 @@
   .actIn .ic{display:block;margin:0 auto 2px;font-size:14px;color:#ffe9b8}
   .actIn.live{background:linear-gradient(135deg,var(--teal),var(--teal2));border-color:rgba(255,255,255,.2)}
   .actIn.live .ic{color:#fff}
+  /* Hero actions: a customer must understand each WITHOUT tapping — icon + verb + one line. */
+  .actGrid{margin-top:11px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .actIn.tile{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;min-height:56px;border-radius:14px;font-size:13px;line-height:1.2;cursor:pointer;font-family:inherit}
+  .actIn.tile .ai{flex:none;width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:17px;color:#ffe9b8}
+  .actIn.tile .ai .ic{display:inline;margin:0;font-size:inherit;color:inherit}
+  .actIn.tile.live .ai{background:rgba(255,255,255,.22);color:#fff}
+  .actIn.tile .at{min-width:0}
+  .actIn.tile .at b{display:block;font-size:13px;font-weight:800;color:#fff;letter-spacing:-.005em}
+  .actIn.tile .at span{display:block;margin-top:2px;font-size:11px;font-weight:500;color:rgba(255,255,255,.8);line-height:1.25}
   /* Tiles: calm white cards, colour lives in the icon-orbs; gold count badges */
   .tileF{position:relative;background:#fff;border:1px solid var(--line);border-radius:15px;padding:7px 5px;text-align:center;box-shadow:0 2px 6px rgba(20,30,50,.06);display:block;width:100%;text-decoration:none}
   .orb{width:30px;height:30px;border-radius:10px;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:15px}
@@ -147,6 +156,14 @@
   .mz-ov.in{opacity:1}
   .mz-dlg{width:100%;max-width:360px;background:#fff;border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(16,22,38,.4);transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.7,.2,1)}
   .mz-ov.in .mz-dlg{transform:none}
+  .mz-ov.mz-bs{align-items:flex-end;padding:0}
+  .mz-bs .mz-dlg{max-width:540px;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(30px)}
+  .mz-cals{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .mz-cal{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--navy);background:#fff}
+  .mz-cal:active{background:#f6f5f1}
+  .mz-cal .ai{flex:none;width:36px;height:36px;border-radius:11px;background:#eef6f4;color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:18px}
+  .mz-cal .at b{display:block;font-size:15px;font-weight:800}
+  .mz-cal .at span{display:block;font-size:12.5px;color:var(--muted);margin-top:1px}
   .mz-dtitle{font-weight:800;font-size:17px;color:var(--navy);letter-spacing:-.01em}
   .mz-dbody{font-size:14px;color:var(--muted);line-height:1.55;margin-top:9px}
   .mz-warn{margin-top:12px;background:#fff4e0;color:#8a5a00;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
@@ -292,7 +309,11 @@ async function load(){
   const _TITLES=/^(mr|mrs|ms|miss|dr|prof|sir|adv)\.?$/i;
   const _raw=((p&&p.full_name)||'').replace(/\s+/g,' ').trim();
   let _who='';
-  if(_raw){
+  // client-profile derives profile.greeting_name with the shared DRIVE greeting rule (single
+  // source of truth, same as WhatsApp). Only an OLDER deploy lacks it -> parse locally.
+  const _srv=(p&&typeof p.greeting_name==='string')?p.greeting_name.trim():null;
+  if(_srv!==null){ _who=_srv; }
+  else if(_raw){
     if(_raw.indexOf('&')>=0){ _who=_raw; }                 // "Mr & Mrs Barnard"
     else {
       const _tok=_raw.split(' ');
@@ -498,11 +519,11 @@ function render(p,trips,places){
         style="width:100%;height:440px;border:0;border-radius:16px;margin-top:11px;background:#fff;box-shadow:0 12px 30px rgba(10,40,50,.3)"></iframe>`:'';
   // Frosted actions INSIDE the paint + a quiet Cancel text link.
   const actionsRow=next?`
-      <div style="margin-top:11px;display:flex;gap:6px">
-        ${next.tracking_token?`<a href="track.html?token=${encodeURIComponent(next.tracking_token)}" class="actIn${isLive?' live':''}">${IC.track}${isLive?'Live':'Track'}</a>`:''}
-        ${next.tracking_token?`<button type="button" class="actIn" onclick="shareRide(${nextIdx})">${IC.share}Share</button>`:''}
-        <button type="button" class="actIn" onclick="addToCal(${nextIdx})">${IC.cal}Calendar</button>
-        <button type="button" class="actIn" onclick="openSec('trips');editTrip(${nextIdx})">${IC.pencil}Change</button>
+      <div class="actGrid">
+        ${next.tracking_token?`<a href="track.html?token=${encodeURIComponent(next.tracking_token)}" class="actIn tile${isLive?' live':''}"><span class="ai">${IC.track}</span><span class="at"><b>${isLive?'Live map':'Track your driver'}</b><span>${isLive?'Your driver, right now':'Live map &amp; arrival time'}</span></span></a>`:''}
+        ${next.tracking_token?`<button type="button" class="actIn tile" onclick="shareRide(${nextIdx})"><span class="ai">${IC.share}</span><span class="at"><b>Share trip</b><span>Driver, car &amp; live link</span></span></button>`:''}
+        <button type="button" class="actIn tile" onclick="addToCal(${nextIdx})"><span class="ai">${IC.cal}</span><span class="at"><b>Add to calendar</b><span>With reminders</span></span></button>
+        <button type="button" class="actIn tile" onclick="openSec('trips');editTrip(${nextIdx})"><span class="ai">${IC.pencil}</span><span class="at"><b>Change trip</b><span>Time, people, bags</span></span></button>
       </div>
       <div style="margin-top:9px;text-align:center"><button type="button" onclick="cancelTrip(${nextIdx})" style="background:#e23744;border:none;color:#fff;font-size:12.5px;font-weight:800;padding:9px 20px;border-radius:999px;box-shadow:0 4px 12px rgba(226,55,68,.35)">✕ Cancel this trip</button></div>`:'';
   // Rendered INTO the painted header, so header + trip read as one canvas.
@@ -688,19 +709,52 @@ function bookAgain(i){
   location.href='book.html?'+q.toString();
 }
 function icsEsc(x){return String(x||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');}
+// Add to calendar — NEVER a data:/blob: download: WhatsApp's in-app browser can't open
+// those (it shows "You're leaving WhatsApp…" then does nothing). Two plain https options:
+//   • Google Calendar template link (opens the Google Calendar app / web)
+//   • Apple / Outlook .ics served by the trip-ics edge function (text/calendar)
+const ICS_FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/trip-ics';
+function _p2(n){return String(n).padStart(2,'0');}
+function gcalUrl(t){
+  const hm=/^(\d{1,2}):(\d{2})/.exec(t.pickup_time||'');
+  const hh=hm?+hm[1]:9, mm=hm?+hm[2]:0;
+  const [y,mo,d]=String(t.trip_date).split('-').map(Number);
+  // local SAST wall clock + ctz (no DST), so Google applies the right zone; 2h block
+  const stamp=(h,m)=>String(y)+_p2(mo)+_p2(d)+'T'+_p2(h)+_p2(m)+'00';
+  const from=String(t.pickup_address||'').split(',')[0], to=String(t.dropoff_address||t.airport_code||'').split(',')[0];
+  const lines=['Booking '+String(t.ref||'').replace(/^DRV-|^MUA-/,''),'Pick-up: '+(t.pickup_address||'')];
+  (t.stops||[]).forEach((s,k)=>{if(s&&s.address)lines.push('Extra stop '+(k+1)+': '+s.address);});
+  if(t.dropoff_address||t.airport_code)lines.push('Drop-off: '+(t.dropoff_address||t.airport_code));
+  if(t.driver&&t.driver.name)lines.push('Your driver: '+String(t.driver.name).split(' ')[0]);
+  if(!hm)lines.push('Pick-up time to be confirmed.');
+  if(t.tracking_token)lines.push('Track live: '+location.origin+'/track.html?token='+encodeURIComponent(t.tracking_token));
+  const q=new URLSearchParams({action:'TEMPLATE',text:'Milez Ahead — '+from+(to?' → '+to:'')+(hm?'':' (time TBC)'),
+    dates:stamp(hh,mm)+'/'+(hh+2<24?stamp(hh+2,mm):stamp(23,59)),ctz:'Africa/Johannesburg',details:lines.join('\n'),location:t.pickup_address||''});
+  return 'https://calendar.google.com/calendar/render?'+q.toString();
+}
 function addToCal(i){
-  const t=(window._data.trips||[])[i]; if(!t) return;
-  const d=t.trip_date.replace(/-/g,'');const hm=(t.pickup_time||'09:00').slice(0,5).replace(':','');
-  const dtStart=d+'T'+hm+'00';
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Milez Ahead//Trips//EN','BEGIN:VEVENT',
-    'UID:'+t.id+'@milezahead','DTSTART;TZID=Africa/Johannesburg:'+dtStart,
-    'SUMMARY:'+icsEsc('Milez Ahead trip — '+(t.pickup_address||'').split(',')[0]+' → '+String(t.dropoff_address||t.airport_code||'').split(',')[0]),
-    'LOCATION:'+icsEsc(t.pickup_address||''),
-    'DESCRIPTION:'+icsEsc('Booking '+t.ref+'. Your driver will meet you at the pickup. Manage the trip: '+location.origin+'/profile.html'),
-    'END:VEVENT','END:VCALENDAR'].join('\r\n');
-  const a=document.createElement('a');
-  a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);
-  a.download='milez-trip-'+t.ref+'.ics';document.body.appendChild(a);a.click();a.remove();
+  const t=(window._data.trips||[])[i]; if(!t||!t.trip_date) return;
+  const ics=t.tracking_token?ICS_FN+'?token='+encodeURIComponent(t.tracking_token):'';
+  const row=(href,title,sub)=>'<a class="mz-cal" href="'+esc(href)+'" target="_blank" rel="noopener"><span class="ai">'+IC.cal+'</span><span class="at"><b>'+title+'</b><span>'+sub+'</span></span></a>';
+  const ov=document.createElement('div');
+  ov.className='mz-ov mz-bs';
+  ov.innerHTML='<div class="mz-dlg" role="dialog" aria-modal="true" aria-label="Add to calendar">'
+    +'<div class="mz-dtitle">Add to your calendar</div>'
+    +'<div class="mz-dbody" style="margin-top:4px">Pick-up, addresses, your driver and a reminder — all in the event.</div>'
+    +'<div class="mz-cals">'
+      +row(gcalUrl(t),'Google Calendar','Opens in the Google Calendar app or browser')
+      +(ics?row(ics,'Apple &amp; Outlook (.ics)','iPhone Calendar, Outlook and others'):'')
+    +'</div>'
+    +'<div class="hint" style="margin:10px 0 0">Nothing happening? Tap the ⋮ menu and choose <b>Open in browser</b>, then try again.</div>'
+    +'<div class="mz-dbtns" style="margin-top:14px"><button type="button" class="mz-dcancel">Close</button></div></div>';
+  document.body.appendChild(ov);
+  requestAnimationFrame(()=>ov.classList.add('in'));
+  let done=false;
+  const close=()=>{ if(done)return; done=true; ov.classList.remove('in'); setTimeout(()=>ov.remove(),250); document.removeEventListener('keydown',onKey); };
+  const onKey=e=>{ if(e.key==='Escape')close(); };
+  ov.querySelector('.mz-dcancel').addEventListener('click',close);
+  ov.addEventListener('click',e=>{ if(e.target===ov)close(); else if(e.target.closest('a.mz-cal'))setTimeout(close,400); });
+  document.addEventListener('keydown',onKey);
 }
 async function rateTrip(n){
   const rp=window._data&&window._data.rate_prompt; if(!rp) return;
@@ -713,7 +767,7 @@ async function rateTrip(n){
 async function shareRide(i){
   const t=(window._data.trips||[])[i]; if(!t||!t.tracking_token) return;
   const url=location.origin+'/track.html?token='+encodeURIComponent(t.tracking_token);
-  const text='Follow my Milez Ahead trip live: '+url;
+  const text='Follow my Milez Ahead trip live — you can see my driver, their vehicle and the live arrival time: '+url;
   if(navigator.share){ try{ await navigator.share({title:'Follow my trip',text:text}); return; }catch(_){} }
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
 }
