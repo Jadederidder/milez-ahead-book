@@ -94,6 +94,32 @@
   .pedit svg.ic{width:15px;height:15px}
   .pedit:active{background:#f6f5f1}
   .trip.place.saving{opacity:.55}
+  /* Change trip — guided edit sheet */
+  .mz-tc .mz-dlg.tc{max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+  .tc-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:4px}
+  .tc-hd .mz-dtitle{margin:0}.tc-hd .mz-dtitle:focus{outline:none}
+  .tc-sub{font-size:13px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+  .tc-x{flex:none;min-width:44px;min-height:44px;margin:-8px -8px 0 0;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;border-radius:12px}
+  .tc-sec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .tc-h{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--navy);display:flex;gap:8px;align-items:center}
+  .tc-tag{font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--teal);background:rgba(15,150,140,.1);padding:2px 7px;border-radius:999px;margin-left:6px}
+  .tc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px}
+  .tc-rl{font-size:15px;font-weight:600;color:var(--ink)}
+  .tc-step{display:flex;align-items:center;gap:6px}
+  .tc-step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:22px;line-height:1;color:var(--navy);cursor:pointer}
+  .tc-step button:disabled{opacity:.35;cursor:default}
+  .tc-step output{min-width:36px;text-align:center;font-size:18px;font-weight:700;color:var(--navy)}
+  .tc-err{margin-top:12px;background:#fdecec;color:#c0392b}
+  .tc-diff{display:grid;grid-template-columns:84px 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .tc-diff:last-child{border-bottom:0}
+  .tc-dl{grid-row:1/3;font-size:12px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);padding-top:2px}
+  .tc-from{font-size:13px;color:var(--muted);text-decoration:line-through;overflow-wrap:anywhere}
+  .tc-to{font-size:15px;font-weight:700;color:var(--navy);overflow-wrap:anywhere}
+  .tc-cons{list-style:none;margin:10px 0 0;padding:12px 14px;background:#f6f5f1;border-radius:12px}
+  .tc-c{font-size:13px;line-height:1.45;color:var(--ink);padding:3px 0 3px 18px;position:relative}
+  .tc-c:before{content:"•";position:absolute;left:4px;color:var(--teal)}
+  .tc-c.warn{color:#8a5a00}.tc-c.warn:before{color:#c98a00}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .trip.place.saving .pedit,.trip.place.saving .rm{pointer-events:none}
   input[readonly]{background:#f6f5f1;color:var(--muted)}
   textarea{min-height:74px;resize:vertical}
@@ -534,13 +560,6 @@ function tripRow(t,i){
       <button type="button" onclick="editTrip(${i})" style="border:1px solid var(--teal);background:#fff;color:var(--teal);font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px">✏️ Change</button>
       <button type="button" onclick="cancelTrip(${i})" style="border:1px solid #e3b8b8;background:#fff;color:#c0392b;font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px">✕ Cancel</button>
     </div>
-    <div id="edit-${i}" style="display:none;margin-top:10px;background:#f6f5f1;border:1px solid var(--line);border-radius:12px;padding:12px">
-      <label class="lab">Date</label><input type="date" id="e-date-${i}" value="${esc(t.trip_date)}">
-      <label class="lab">Pick-up time</label><select id="e-time-${i}">${timeOptions(t.pickup_time?String(t.pickup_time).slice(0,5):'')}</select>
-      <label class="lab">Pick-up address</label><input id="e-pick-${i}" value="${esc(t.pickup_address||'')}">
-      <label class="lab">Drop-off address</label><input id="e-drop-${i}" value="${esc(t.dropoff_address||'')}">
-      <button class="btn" style="margin-top:12px" onclick="saveTrip(${i})">Save changes</button>
-      <div class="hint" style="text-align:center;margin-top:6px">We'll send your updated confirmation on WhatsApp.</div>
     </div>`:''}
   </div>${fareCell(t)}</div>`;
 }
@@ -552,14 +571,6 @@ function fareCell(t){
   if(cp&&cp.state==='none')return '<div class="fare"></div>';
   if(cp&&(cp.state==='paid'||cp.state==='due')&&cp.amount!=null)return `<div class="fare">${money(cp.amount)}</div>`;
   return `<div class="fare">${money(t.fare)}</div>`;
-}
-async function saveTrip(i){
-  const t=(window._data.trips||[])[i]; if(!t) return;
-  const payload={action:'trip_amend',trip_id:t.id,trip_date:val('e-date-'+i),pickup_time:val('e-time-'+i),pickup_address:val('e-pick-'+i),dropoff_address:val('e-drop-'+i)};
-  const r=await call(payload);
-  if(r.error){mzToast(r.error,'err');return;}
-  await load();
-  window.scrollTo(0,0);
 }
 async function cancelTrip(i){
   const t=(window._data.trips||[])[i]; if(!t) return;
@@ -584,7 +595,124 @@ function timeOptions(cur){
   for(const t of opts)out+='<option value="'+t+'"'+(t===cur?' selected':'')+'>'+t+'</option>';
   return out;
 }
-function editTrip(i){const el=document.getElementById('edit-'+i);if(el)el.style.display=el.style.display==='none'?'block':'none';}
+// ---- Change trip: a guided edit (Edit → Review consequences → Confirm) ----------------
+// One bottom sheet. Nothing is written until the member has SEEN what changes (before → after)
+// and what follows from it. The server's read-only preview (trip_amend_preview) is the source of
+// that list; the same planner then applies it, so what is confirmed is what is saved.
+// Money is never in scope: no fare/payer/payment control exists here.
+const TC_LABEL={when:'When',pickup:'Pick-up',dropoff:'Drop-off',passengers:'Passengers',luggage:'Bags'};
+function tcWhen(s){const p=String(s||'').split(' ');return fmt(p[0])+(p[1]?' · '+p[1]:'');}
+function tcVal(f,v){return f==='when'?tcWhen(v):(v==null||v===''?'—':String(v));}
+function editTrip(i){openTripChange(i);}
+function openTripChange(i){
+  const t=(window._data.trips||[])[i]; if(!t)return;
+  document.querySelectorAll('.mz-ov.mz-tc').forEach(x=>x.remove());
+  const hasLoad=Number.isInteger(t.passengers);
+  const cur={date:t.trip_date,time:t.pickup_time?String(t.pickup_time).slice(0,5):'',pick:t.pickup_address||'',drop:t.dropoff_address||'',pax:hasLoad?t.passengers:null,bags:hasLoad?(t.luggage||0):null};
+  const st=Object.assign({},cur);
+  let step='edit',err='',review=null,busy=false,loadBlocked=false;
+  const minDate=new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
+  const ov=document.createElement('div'); ov.className='mz-ov mz-bs mz-tc'; document.body.appendChild(ov);
+  const from=(t.pickup_address||'').split(',')[0], to=String(t.dropoff_address||t.airport_code||'').split(',')[0];
+  const dirty=()=>Object.keys(cur).some(k=>String(cur[k])!==String(st[k]));
+  const chg=(k)=>String(cur[k])!==String(st[k])?'<span class="tc-tag">Changed</span>':'';
+  const stepper=(k,label,min,max)=>'<div class="tc-row"><div class="tc-rl" id="tc-l-'+k+'">'+label+' '+chg(k)+'</div><div class="tc-step" role="group" aria-labelledby="tc-l-'+k+'">'
+    +'<button type="button" data-step="'+k+'" data-d="-1" aria-label="Fewer '+label.toLowerCase()+'"'+(st[k]<=min?' disabled':'')+'>−</button>'
+    +'<output id="tc-v-'+k+'" aria-live="polite">'+st[k]+'</output>'
+    +'<button type="button" data-step="'+k+'" data-d="1" aria-label="More '+label.toLowerCase()+'"'+(st[k]>=max?' disabled':'')+'>+</button></div></div>';
+  function render(){
+    const err_html=err?'<div class="mz-warn tc-err" id="tc-err" role="alert">'+esc(err)+'</div>':'';
+    if(step==='edit'){
+      ov.innerHTML='<form class="mz-dlg tc" role="dialog" aria-modal="true" aria-labelledby="tc-t" novalidate>'
+        +'<div class="tc-hd"><div><div class="mz-dtitle" id="tc-t" tabindex="-1">Change trip</div><div class="tc-sub">'+esc(fmt(t.trip_date))+(cur.time?' · '+esc(cur.time):'')+' · '+esc(from)+(to?' → '+esc(to):'')+'</div></div><button type="button" class="tc-x" aria-label="Close">✕</button></div>'
+        +'<div class="tc-sec"><div class="tc-h">When '+((cur.date!==st.date||cur.time!==st.time)?'<span class="tc-tag">Changed</span>':'')+'</div>'
+        +'<label class="lab" for="tc-date">Date</label><input type="date" id="tc-date" min="'+minDate+'" value="'+esc(st.date)+'">'
+        +'<label class="lab" for="tc-time">Pick-up time</label><select id="tc-time">'+timeOptions(st.time)+'</select></div>'
+        +'<div class="tc-sec"><div class="tc-h">Where</div>'
+        +'<label class="lab" for="tc-pick">Pick-up address '+chg('pick')+'</label><input id="tc-pick" maxlength="300" value="'+esc(st.pick)+'">'
+        +'<label class="lab" for="tc-drop">Drop-off address '+chg('drop')+'</label><input id="tc-drop" maxlength="300" value="'+esc(st.drop)+'"></div>'
+        +(hasLoad?'<div class="tc-sec"><div class="tc-h">Who &amp; bags</div>'+stepper('pax','Passengers',1,14)+stepper('bags','Bags',0,20)+'</div>':'')
+        +err_html
+        +'<div class="mz-dbtns"><button type="button" class="mz-dcancel tc-cancel">Cancel</button><button type="submit" class="mz-dok" id="tc-go"'+(dirty()?'':' disabled')+'>Review changes</button></div></form>';
+    }else{
+      const rows=(review.changes||[]).map(c=>'<div class="tc-diff"><div class="tc-dl">'+esc(TC_LABEL[c.field]||c.field)+'</div><div class="tc-from">'+esc(tcVal(c.field,c.from))+'</div><div class="tc-to"><span aria-hidden="true">→</span><span class="sr">now</span> '+esc(tcVal(c.field,c.to))+'</div></div>').join('');
+      const cons=(review.consequences||[]).map(c=>'<li class="tc-c '+(c.level==='warn'?'warn':'')+'">'+esc(c.text)+'</li>').join('');
+      ov.innerHTML='<form class="mz-dlg tc" role="dialog" aria-modal="true" aria-labelledby="tc-t" novalidate>'
+        +'<div class="tc-hd"><div><div class="mz-dtitle" id="tc-t" tabindex="-1">Review your changes</div><div class="tc-sub">Nothing changes until you confirm.</div></div></div>'
+        +'<div class="tc-sec" role="group" aria-label="What will change">'+rows+'</div>'
+        +(cons?'<ul class="tc-cons" aria-label="What this means">'+cons+'</ul>':'')
+        +(review.noPreview?'<div class="hint" style="margin:8px 0 0">We’ll send your updated confirmation on WhatsApp.</div>':'')
+        +err_html
+        +'<div class="mz-dbtns"><button type="button" class="mz-dcancel tc-back">Back</button><button type="submit" class="mz-dok" id="tc-confirm">'+(busy?'Saving…':'Confirm change')+'</button></div></form>';
+    }
+    requestAnimationFrame(()=>ov.classList.add('in'));
+    wire();
+  }
+  function close(){ document.removeEventListener('keydown',onKey); ov.classList.remove('in'); setTimeout(()=>ov.remove(),250); }
+  function onKey(e){ if(e.key==='Escape'&&!busy)close(); }
+  document.addEventListener('keydown',onKey);
+  ov.addEventListener('click',e=>{ if(e.target===ov&&!busy)close(); });
+  function payload(action){
+    const p={action,trip_id:t.id,trip_date:st.date,pickup_time:st.time,pickup_address:st.pick,dropoff_address:st.drop};
+    if(hasLoad){p.passengers=st.pax;p.luggage=st.bags;}
+    return p;
+  }
+  function localChanges(){
+    const out=[];
+    if(cur.date!==st.date||cur.time!==st.time)out.push({field:'when',from:cur.date+' '+cur.time,to:st.date+' '+st.time});
+    if(cur.pick!==st.pick)out.push({field:'pickup',from:cur.pick,to:st.pick});
+    if(cur.drop!==st.drop)out.push({field:'dropoff',from:cur.drop,to:st.drop});
+    return out;
+  }
+  async function doReview(){
+    if(busy)return;
+    if(!st.date||!st.time){err='Please choose a date and a pick-up time.';render();return;}
+    if(!st.pick.trim()||!st.drop.trim()){err='Pick-up and drop-off addresses can’t be empty.';render();return;}
+    busy=true; err=''; const go=ov.querySelector('#tc-go'); if(go){go.disabled=true;go.textContent='Checking…';}
+    let r; try{ r=await call(payload('trip_amend_preview')); }catch(_){ r={error:'We couldn’t reach Milez Ahead — check your signal and try again.'}; }
+    busy=false;
+    if(r&&r.error){err=r.error;step='edit';render();return;}
+    if(r&&Array.isArray(r.changes)){
+      if(r.unchanged||!r.changes.length){err='Nothing to change yet — adjust something first.';render();return;}
+      review={changes:r.changes,consequences:r.consequences||[]};
+    }else{
+      // Preview not live on the server yet: the four classic fields still work through trip_amend; a
+      // passengers/bags change would be silently ignored there, so it is refused rather than faked.
+      if(hasLoad&&(cur.pax!==st.pax||cur.bags!==st.bags)){err='Passenger and bag changes aren’t available just yet — reply “call me” on WhatsApp and a consultant will update them for you.';render();return;}
+      review={changes:localChanges(),consequences:[],noPreview:true};
+    }
+    step='review'; err=''; render(); const h=ov.querySelector('#tc-t'); if(h)h.focus();
+  }
+  async function doConfirm(){
+    if(busy)return; busy=true; err=''; render();
+    let r; try{ r=await call(payload('trip_amend')); }catch(_){ r={error:'We couldn’t reach Milez Ahead — check your signal and try again.'}; }
+    busy=false;
+    if(r&&r.error){err=r.error;render();return;}
+    close(); mzToast('Trip updated.','ok'); await load(); window.scrollTo(0,0);
+  }
+  function wire(){
+    const q=s=>ov.querySelector(s), form=q('form');
+    const x=q('.tc-x'); if(x)x.addEventListener('click',close);
+    const c=q('.tc-cancel'); if(c)c.addEventListener('click',close);
+    const b=q('.tc-back'); if(b)b.addEventListener('click',()=>{step='edit';err='';render();});
+    if(step==='edit'){
+      const sync=()=>{st.date=q('#tc-date').value;st.time=q('#tc-time').value;st.pick=q('#tc-pick').value.trim();st.drop=q('#tc-drop').value.trim();const g=q('#tc-go');if(g)g.disabled=!dirty();};
+      form.addEventListener('input',()=>{sync();const e=q('#tc-err');if(e)e.remove();err='';});
+      form.addEventListener('change',()=>{sync();});
+      form.querySelectorAll('[data-step]').forEach(btn=>btn.addEventListener('click',()=>{
+        const k=btn.dataset.step,lim=k==='pax'?[1,14]:[0,20];
+        st[k]=Math.max(lim[0],Math.min(lim[1],st[k]+Number(btn.dataset.d)));
+        const keep=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.step+'|'+document.activeElement.dataset.d:'';
+        render(); if(keep){const n=ov.querySelector('[data-step="'+keep.split('|')[0]+'"][data-d="'+keep.split('|')[1]+'"]');if(n&&!n.disabled)n.focus();}
+      }));
+      form.addEventListener('submit',e=>{e.preventDefault();sync();if(dirty())doReview();});
+    }else{
+      form.addEventListener('submit',e=>{e.preventDefault();doConfirm();});
+    }
+  }
+  render();
+  setTimeout(()=>{const f=ov.querySelector('#tc-date');if(f)f.focus();},80);
+}
 function val(id){const el=document.getElementById(id);return el?el.value:'';}
 // The next policy renewal, as a short "Mon YYYY" label. policy_renewal_date is
 // the policy anniversary that resets the annual credits; we roll it forward to
