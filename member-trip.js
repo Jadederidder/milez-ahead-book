@@ -451,12 +451,7 @@
   }
   function body() { return el.querySelector('#mzt-body'); }
 
-  function setBody(html, surface) {
-    body().innerHTML = html;
-    el.setAttribute('data-surface', surface || 'day');
-    var sheet = el.querySelector('.mzt-sheet');
-    if (surface === 'cabin') sheet.setAttribute('data-surface', 'cabin'); else sheet.removeAttribute('data-surface');
-  }
+  function setBody(html) { body().innerHTML = html; }
 
   function focusables() {
     return Array.prototype.slice.call(el.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])'))
@@ -477,7 +472,7 @@
     openRow = row;
     lastFocus = document.activeElement;
     el.querySelector('#mzt-bar-ref').textContent = row.ref ? String(row.ref).replace(/^DRV-|^MUA-/, '') : '';
-    setBody(renderSkeleton(row), row.status === 'in_progress' ? 'cabin' : 'day');
+    setBody(renderSkeleton(row));
     el.hidden = false; isOpen = true;
     document.documentElement.classList.add('mzt-lock');
     // Android back / swipe-back closes the sheet, not the app.
@@ -495,7 +490,7 @@
       var c = ctx(); c.flash = state.flash; state.flash = null;
       var html = renderDetail(detail, c);
       if (partialMsg) html = html.replace(/(<section class="mzt-hero"[\s\S]*?<\/section>)/, '$1' + renderError(partialMsg, ctx()));
-      setBody(html, detail.status === 'in_progress' ? 'cabin' : 'day');
+      setBody(html);
       if (c.flash) { var sh = el.querySelector('.mzt-sheet'); if (sh) sh.scrollTop = 0; }
     };
     Promise.resolve(host.call({ action: 'trip_detail', trip_id: row.id })).then(function (r) {
@@ -598,7 +593,7 @@
     var t = e.target.closest ? e.target.closest('[data-act]') : null; if (!t) return;
     var act = t.getAttribute('data-act'), d = state.detail;
     if (act === 'close') return closeSheet(true);
-    if (act === 'retry') return openRow && (setBody(renderSkeleton(openRow), openRow.status === 'in_progress' ? 'cabin' : 'day'), load(openRow));
+    if (act === 'retry') return openRow && (setBody(renderSkeleton(openRow)), load(openRow));
     if (!d) return;
     if (act === 'change') return setPanel(changeForm(d)), bindForm(d);
     if (act === 'cancel') return setPanel(cancelPanel(d));

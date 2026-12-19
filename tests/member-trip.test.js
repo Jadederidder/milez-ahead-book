@@ -274,11 +274,11 @@ describe('controller — sheet, focus, fetch, change, cancel', () => {
     expect(document.documentElement.classList.contains('mzt-lock')).toBe(true)
   })
 
-  it('uses the Midnight Cabin surface while the trip is live', async () => {
+  it('stays on the light surface while the trip is live (Cabin retired)', async () => {
     host.call = vi.fn(async () => ({ ok: true, trip: detail({ status: 'in_progress' }) }))
     MT.open({ ...row, status: 'in_progress' })
     await flush()
-    expect(document.querySelector('.mzt-sheet').getAttribute('data-surface')).toBe('cabin')
+    expect(document.querySelector('.mzt-sheet').getAttribute('data-surface')).toBeNull()
   })
 
   it('falls back to the list row — with a retry banner — when the network fails', async () => {
