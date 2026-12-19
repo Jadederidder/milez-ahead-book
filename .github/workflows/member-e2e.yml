@@ -1,0 +1,20 @@
+name: member-app e2e (mobile overflow guard)
+on:
+  pull_request:
+    paths: ['profile.html', 'member-*.js', 'member-*.css', 'gift.html', 'e2e/**', '.github/workflows/member-e2e.yml']
+permissions:
+  contents: read
+jobs:
+  overflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci || npm i
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test
+        working-directory: e2e

@@ -78,7 +78,8 @@
     var s = document.createElement('style');
     s.id = 'mzInstallCSS';
     s.textContent =
-      '#mzInstall{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:496px;margin:0 auto;' +
+      'body:has(.navbar) #mzInstall{bottom:calc(76px + env(safe-area-inset-bottom,0px))}' +
+      '#mzInstall{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;max-width:496px;margin:0 auto;' +
       'display:flex;align-items:center;gap:11px;background:#fff;border:1px solid rgba(23,37,70,.08);' +
       'border-radius:16px;padding:12px 14px;box-shadow:0 12px 32px rgba(23,37,70,.18);' +
       'font-family:var(--mz-font-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif);' +
