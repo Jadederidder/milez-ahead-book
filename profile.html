@@ -297,6 +297,27 @@ const ANON='sb_publishable_ITCnCcqKXF56UearfrSBYg_SXy3QtE8';
 const AUTH='https://izslchhcavckowatgbel.supabase.co/auth/v1';
 const LOGIN_FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/customer-login';
 const APP_LOGIN = (Q.get('signin')==='1') || false;
+// Server-confirmed app-login gate. ?signin=1 (APP_LOGIN) only asks to SHOW the
+// sign-in UI; whether an OTP SMS may actually be sent is the SERVER's call, read
+// from the public customer-app-status endpoint. Closes the window where the
+// public ?signin=1 URL could trigger an OTP SMS while CUSTOMER_APP_LOGIN is still
+// OFF. Fails CLOSED: any error / not-yet-deployed / timeout ⇒ treated as OFF, so
+// we degrade to the WhatsApp-link recovery screen and send no SMS.
+const STATUS_FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/customer-app-status';
+let APP_LOGIN_LIVE=false;   // sync mirror of the server flag, set once the probe runs
+let _appLiveChecked=false;  // memoise the probe for this page load
+async function appLoginLive(){
+  if(_appLiveChecked) return APP_LOGIN_LIVE;
+  try{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),2500);
+    const r=await fetch(STATUS_FN,{headers:{'apikey':ANON},signal:c.signal});
+    clearTimeout(t);
+    const d=await r.json().catch(()=>({}));
+    APP_LOGIN_LIVE = !!(r.ok && d && d.app_login_enabled===true);
+  }catch(_){ APP_LOGIN_LIVE=false; }  // fail closed
+  _appLiveChecked=true;
+  return APP_LOGIN_LIVE;
+}
 // The "add to home screen" prompt is owned by the canonical member-install.js
 // banner (booking-site #88/#90), so profile.html no longer carries its own nudge
 // — one install prompt, never two.
@@ -391,6 +412,9 @@ function showSignIn(){
   </div>`);
 }
 async function siSend(){
+  // Hard backstop: never POST /otp (never send an SMS) unless the SERVER says
+  // app-login is on — covers any path that reached the form while OFF.
+  if(!(await appLoginLive())){recovery('missing');return;}
   const phone=normZA(document.getElementById('si_phone').value);
   const msg=document.getElementById('si_msg');
   if(!phone){msg.textContent='Please enter a valid South African mobile number.';return;}
@@ -423,7 +447,7 @@ async function siVerify(){
   }catch(_){msg.textContent='That code didn’t work — please check it and try again.';btn.disabled=false;btn.textContent='Sign in';}
 }
 async function load(){
-  if(!TOKEN){APP_LOGIN?showSignIn():recovery('missing');return;}
+  if(!TOKEN){ if(APP_LOGIN && await appLoginLive()){showSignIn();} else {recovery('missing');} return; }
   let r;
   try{ r=await call({action:'context'}); }
   catch(_){ document.getElementById('sub').textContent='Connection problem'; show('<div class="msg err">We could not reach Milez Ahead just now — please check your signal and reload this page.</div>'); return; }
