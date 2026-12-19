@@ -76,6 +76,15 @@
   .tileF .ts{font-size:10px;color:#8b8f98;margin-top:1px}
   .tileF .cnt{position:absolute;top:7px;right:7px;background:var(--gold);color:#fff;font-size:9px;font-weight:800;border-radius:99px;padding:2px 6px;box-shadow:0 2px 6px rgba(199,154,59,.4)}
   main{padding:16px 16px 30px;flex:1}
+  /* Next-trip lifted out of the full-bleed header into its OWN contained navy card
+     on the cream page (JD, 19 Dec): same inset, radius and lift as the white .card
+     below — navy gradient for the premium trip moment — so the home reads as a clean
+     stack of discrete cards, not one navy wash bleeding into the page. */
+  #heroSlot{margin:14px 16px 0;background:linear-gradient(158deg,#1d2a4d 0%,#15436d 48%,#0c807b 100%);color:#fff;border-radius:16px;padding:14px 15px 15px;box-shadow:0 1px 2px rgba(20,30,50,.06),0 10px 28px rgba(16,34,69,.20);position:relative;overflow:hidden}
+  #heroSlot:empty{display:none}
+  #heroSlot::before{content:'';position:absolute;top:-70px;right:-55px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 70%);pointer-events:none}
+  #heroSlot>*{position:relative}
+  #heroSlot>*:first-child{margin-top:0}
   .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(20,30,50,.05),0 8px 24px rgba(20,30,50,.06);padding:16px;margin-bottom:14px}
   .card h2{margin:0 0 12px;font-size:15px;color:var(--navy)}
   label.lab{display:block;font-size:12px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.4px;margin:14px 0 6px}
@@ -242,8 +251,8 @@
     <p id="sub" class="greeting">Loading…</p>
     <div class="gsub">Your concierge is ready — where to today?</div>
     <span class="bal" id="bal" style="display:none"></span>
-    <div id="heroSlot"></div>
   </header>
+  <div id="heroSlot"></div>
   <main id="main"><div class="center">Loading…</div></main>
 </div>
 <script src="member-trip.js?v=20261219b"></script>
