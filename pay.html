@@ -13,11 +13,19 @@
   .logo{font-weight:700;letter-spacing:.02em;color:var(--brand);font-size:15px;margin-bottom:18px}
   h1{font-size:19px;margin:.4em 0 .3em}
   p{color:var(--muted);font-size:14px;line-height:1.5;margin:.3em 0}
-  .amt{font-size:26px;font-weight:700;margin:10px 0}
-  button,.btn{display:inline-block;margin-top:18px;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:13px 20px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;width:100%}
+  .amt-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-top:6px}
+  .amt{font-size:30px;font-weight:700;margin:4px 0 2px;letter-spacing:-.01em}
+  .trip{border:1px solid var(--line);border-radius:12px;background:#fafaf7;padding:14px 16px;margin:16px 0 4px;text-align:left}
+  .trip .row{display:flex;gap:12px;padding:5px 0;font-size:13px;line-height:1.4}
+  .trip .row + .row{border-top:1px solid var(--line)}
+  .trip .k{color:var(--muted);flex:0 0 72px}
+  .trip .v{color:var(--ink);font-weight:600;flex:1}
+  button,.btn{display:inline-block;margin-top:18px;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:14px 20px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;width:100%}
+  button:hover,.btn:hover{background:#0c6544}
   button:disabled{opacity:.6}
   .link{margin-top:14px;background:none;color:var(--brand);font-weight:600;font-size:14px;padding:8px}
   .spin{color:var(--muted);font-size:14px}
+  .secure{margin-top:14px;font-size:12px;color:var(--muted)}
   .err{color:#b0321f}
 </style>
 </head>
@@ -42,6 +50,23 @@ async function call(resend){
 
 function render(html){ view.innerHTML = html; }
 
+// Build an optional trip-detail panel from whatever context the payload carries.
+function tripDetails(d){
+  const route = d.route || {};
+  const pickup  = d.pickup  || route.pickup  || '';
+  const dropoff = d.dropoff || route.dropoff || '';
+  const date = d.tripDate || d.date || d.when || '';
+  const time = d.pickupTime || d.time || '';
+  const when = [date, time].filter(Boolean).join(' · ');
+  const rows = [];
+  if (d.ref)   rows.push(['Trip', esc(d.ref)]);
+  if (when)    rows.push(['When', esc(when)]);
+  if (pickup)  rows.push(['From', esc(pickup)]);
+  if (dropoff) rows.push(['To', esc(dropoff)]);
+  if (!rows.length) return '';
+  return `<div class="trip">${rows.map(r => `<div class="row"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}</div>`;
+}
+
 function resendButton(label){
   return `<button id="resend">${label || 'Send me a fresh link on WhatsApp'}</button>`;
 }
@@ -60,9 +85,7 @@ async function start(){
   try {
     const d = await call(false);
     if (d.status === 'live' && d.url){
-      render(`<h1>Ready to pay</h1><div class="amt">R${Number(d.amount||0).toFixed(0)}</div><p>Trip ${esc(d.ref||'')}</p><a class="btn" href="${esc(d.url)}">Pay now securely</a><p style="margin-top:14px;font-size:12px">Secured by Paystack</p>`);
-      // Auto-forward to the live checkout after a moment.
-      setTimeout(() => { location.href = d.url; }, 1200);
+      render(`<h1>Ready to pay</h1><div class="amt-label">Amount due</div><div class="amt">R${Number(d.amount||0).toFixed(0)}</div>${tripDetails(d)}<a class="btn" href="${esc(d.url)}">Pay now securely</a><p class="secure">Secured by Paystack</p>`);
     } else if (d.status === 'paid'){
       render(`<h1>Already paid ✅</h1><p>Trip ${esc(d.ref||'')} is settled — nothing more to do. Safe travels 🙏</p>`);
     } else if (d.status === 'not_payable'){
