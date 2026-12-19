@@ -5,56 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Milez Ahead — Live trip</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1d2a4d">
+<meta name="theme-color" content="#EEF2F7">
 <link rel="apple-touch-icon" href="milez-icon-192.png">
 <link rel="stylesheet" href="member-tokens.css">
 <style>
-  /* Local palette names kept; values now resolve from the unified member
-     system in member-tokens.css (ends the profile/track drift). The full
-     "midnight cabin" reskin of this page lands in Phase 3. */
-  :root{--navy:var(--mz-ink);--teal:var(--mz-teal);--gold:var(--mz-gold);--bg:var(--mz-ivory);--muted:var(--mz-muted)}
+  /* Local palette names resolve from member-tokens.css (ends profile/track
+     drift). Phase 3 "pop" direction (JD 19 Dec): crisp cool-white canvas,
+     white cards, vivid --mz-pop teal for live/motion + CTAs, gold for detail.
+     The earlier dark "cabin" surface is retired — see DESIGN.md. */
+  :root{--navy:var(--mz-ink);--teal:var(--mz-teal);--gold:var(--mz-gold);--bg:var(--mz-canvas-cool);--muted:var(--mz-muted);--pop:var(--mz-pop);--pop-grad:var(--mz-pop-grad)}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--navy);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-  .wrap{max-width:520px;margin:0 auto;padding:18px 16px 40px}
+  .wrap{max-width:520px;margin:0 auto;padding:20px 16px 44px}
   .brand{display:flex;align-items:center;gap:10px;padding:6px 0 14px}
   .logo{width:38px;height:38px;border-radius:11px;background:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
-  .logo .a{color:var(--gold)}.logo .b{color:var(--teal)}
+  .logo .a{color:var(--gold)}.logo .b{color:var(--pop)}
   .brand .t{font-weight:800;letter-spacing:.2px}.brand .s{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--teal);font-weight:700}
-  .card{background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;padding:18px;box-shadow:0 2px 14px rgba(0,0,0,.04);margin-bottom:14px}
+  .card{background:#fff;border:1px solid rgba(23,37,70,.05);border-radius:20px;padding:20px;box-shadow:0 6px 22px rgba(23,37,70,.08);margin-bottom:14px}
   .greet{font-size:13px;color:var(--teal);font-weight:700;margin-bottom:5px}
-  .headline{font-size:21px;font-weight:800;line-height:1.25}
-  .ref{font-size:12px;color:#8a8aa0;margin-top:4px;font-variant-numeric:tabular-nums}
-  .pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--teal);margin-right:7px;box-shadow:0 0 0 0 rgba(0,120,128,.5);animation:p 1.8s infinite}
-  @keyframes p{0%{box-shadow:0 0 0 0 rgba(0,120,128,.45)}70%{box-shadow:0 0 0 12px rgba(0,120,128,0)}100%{box-shadow:0 0 0 0 rgba(0,120,128,0)}}
+  .headline{font-size:24px;font-weight:800;line-height:1.2;letter-spacing:-.02em}
+  .ref{font-size:12px;color:#6a6a80;margin-top:4px;font-variant-numeric:tabular-nums}
+  .pulse{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pop);margin-right:8px;box-shadow:0 0 0 0 rgba(7,201,185,.6);animation:p 1.8s infinite}
+  @keyframes p{0%{box-shadow:0 0 0 0 rgba(7,201,185,.5)}70%{box-shadow:0 0 0 13px rgba(7,201,185,0)}100%{box-shadow:0 0 0 0 rgba(7,201,185,0)}}
   .steps{list-style:none;margin:6px 0 0;padding:0}
   .step{display:flex;gap:12px;align-items:flex-start;position:relative;padding:0 0 18px}
   .step:last-child{padding-bottom:0}
-  .step .line{position:absolute;left:13px;top:26px;bottom:-2px;width:2px;background:#e7e7ef}
-  .step.done .line{background:var(--teal)}
-  .dot{width:28px;height:28px;border-radius:50%;flex:0 0 28px;display:flex;align-items:center;justify-content:center;background:#e7e7ef;color:#fff;font-size:15px;z-index:1}
-  .step.done .dot{background:var(--teal)}
-  .step.current .dot{background:var(--navy);box-shadow:0 0 0 5px rgba(40,40,72,.12)}
+  .step .line{position:absolute;left:13px;top:26px;bottom:-2px;width:2px;background:#dde2ec}
+  .step.done .line{background:var(--pop)}
+  .dot{width:28px;height:28px;border-radius:50%;flex:0 0 28px;display:flex;align-items:center;justify-content:center;background:#fff;border:2px solid #d7dce6;color:#aeb4c2;font-size:15px;z-index:1}
+  .step.done .dot{background:var(--pop);border-color:transparent;color:var(--mz-pop-ink)}
+  .step.current .dot{background:#fff;border-color:transparent;color:var(--pop);box-shadow:inset 0 0 0 3px var(--pop),0 0 0 5px rgba(7,201,185,.18)}
   .step .lab{font-weight:700;padding-top:3px}
-  .step.todo .lab{color:#a3a3b5;font-weight:600}
-  .step .at{font-size:12px;color:#9a9ab0;margin-left:auto;padding-top:5px;font-variant-numeric:tabular-nums}
+  .step.todo .lab{color:#737386;font-weight:600}
+  .step .at{font-size:12px;color:#6d6d84;margin-left:auto;padding-top:5px;font-variant-numeric:tabular-nums}
   .hsteps{display:flex;align-items:flex-start;padding:4px 0 2px}
   .hstep{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
-  .hstep::before{content:'';position:absolute;top:11px;right:50%;width:100%;height:3px;background:#e7e7ef}
+  .hstep::before{content:'';position:absolute;top:11px;right:50%;width:100%;height:3px;background:#dde2ec}
   .hstep:first-child::before{display:none}
-  .hstep.done::before,.hstep.current::before{background:var(--teal)}
-  .hdot{width:24px;height:24px;border-radius:50%;background:#e7e7ef;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;z-index:1}
-  .hstep.done .hdot{background:var(--teal)}
-  .hstep.current .hdot{background:var(--navy);box-shadow:0 0 0 4px rgba(40,40,72,.12)}
+  .hstep.done::before,.hstep.current::before{background:var(--pop)}
+  .hdot{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #d7dce6;color:#aeb4c2;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;z-index:1}
+  .hstep.done .hdot{background:var(--pop);border-color:transparent;color:var(--mz-pop-ink)}
+  .hstep.current .hdot{background:#fff;border-color:transparent;color:var(--pop);box-shadow:inset 0 0 0 3px var(--pop),0 0 0 4px rgba(7,201,185,.18)}
   .hlab{font-size:10px;margin-top:7px;text-align:center;font-weight:700;line-height:1.15;color:var(--navy)}
-  .hstep.todo .hlab{color:#a3a3b5;font-weight:600}
-  .htime{font-size:9px;color:#9a9ab0;margin-top:2px;font-variant-numeric:tabular-nums}
+  .hstep.todo .hlab{color:#737386;font-weight:600}
+  .htime{font-size:9px;color:#6d6d84;margin-top:2px;font-variant-numeric:tabular-nums}
   .row{display:flex;gap:10px;align-items:center;padding:8px 0}
   .row .ic{width:30px;color:var(--teal);font-size:18px;text-align:center}
-  .lbl{font-size:11px;color:#9a9ab0;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+  .lbl{font-size:11px;color:#6d6d84;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
   .val{font-weight:600}
-  .av{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#e7e7ef;flex:0 0 54px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#8a8aa0;font-size:19px;margin-right:12px}
+  .av{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#e7e7ef;flex:0 0 54px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#6a6a80;font-size:19px;margin-right:12px}
   .stars{color:var(--gold);letter-spacing:1px;font-size:14px}
-  .muted{color:#8a8aa0;font-size:12px}
+  .muted{color:#6a6a80;font-size:12px}
   .vthumb{width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-top:10px;border:1px solid rgba(0,0,0,.06)}
   .platewrap{text-align:center;margin-top:10px}
   .plate{display:inline-block;background:#fff;border:2.5px solid #111;border-radius:7px;padding:6px 16px;font-weight:800;letter-spacing:2px;font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-size:18px;color:#111}
@@ -74,16 +75,16 @@
   .rdot{width:14px;height:14px;border-radius:50%;flex:0 0 14px;margin-top:3px;z-index:1}
   .rdot.green{background:#22c55e}.rdot.red{background:#ef4444}
   .rrow:first-child::after{content:'';position:absolute;left:6px;top:22px;bottom:-4px;border-left:2px dotted #c3c3d0}
-  a.btn{display:block;text-align:center;text-decoration:none;background:var(--navy);color:#fff;font-weight:700;padding:13px;border-radius:13px;margin-top:8px}
+  a.btn{display:block;text-align:center;text-decoration:none;background:var(--pop-grad);color:var(--navy);font-weight:800;padding:14px;border-radius:14px;margin-top:8px;box-shadow:0 6px 16px rgba(7,201,185,.32)}
   a.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid rgba(0,0,0,.12)}
-  .foot{text-align:center;color:#a3a3b5;font-size:11px;margin-top:14px}
+  .foot{text-align:center;color:#737386;font-size:11px;margin-top:14px}
   .cancel{background:#fff3f1;border-color:#f3c7c0}.cancel .headline{color:#c0392b}
-  .etachip{display:inline-block;background:var(--teal);color:#fff;font-weight:800;font-size:12px;padding:4px 12px;border-radius:999px;margin-top:11px;letter-spacing:.02em}
+  .etachip{display:inline-block;background:var(--pop);color:var(--navy);font-weight:800;font-size:12px;padding:5px 13px;border-radius:999px;margin-top:11px;letter-spacing:.02em}
   .badges{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px;padding-top:12px;border-top:1px solid rgba(0,0,0,.05)}
   .badge{display:inline-flex;align-items:center;gap:5px;background:#eef6f0;color:#0a7d4b;font-size:11px;font-weight:700;padding:4px 10px;border-radius:8px}
   .dvbtns{display:flex;gap:9px;margin-top:12px}
   .dvbtns a{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;font-weight:700;font-size:13px;padding:11px;border-radius:12px}
-  .dvbtns a.call{background:var(--teal);color:#fff}
+  .dvbtns a.call{background:var(--pop-grad);color:var(--navy);box-shadow:0 5px 14px rgba(7,201,185,.3)}
   .dvbtns a.share{background:#fff;color:var(--navy);border:1.5px solid rgba(0,0,0,.12)}
   .meet{display:block;text-align:center;margin-top:12px;padding:12px;border:1.5px solid var(--navy);border-radius:12px;color:var(--navy);font-weight:800;font-size:14px;text-decoration:none}
   .meet:active{background:#f3f6fb}
@@ -107,11 +108,11 @@
   .ratestars span.on{opacity:1}
   .tiprow{display:flex;gap:8px;justify-content:center;margin-top:15px;flex-wrap:wrap}
   .tip{border:1.5px solid rgba(0,0,0,.12);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;color:var(--navy)}
-  .tip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .tip.on{background:var(--pop);color:var(--navy);border-color:var(--pop)}
   .rcmt{width:100%;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:11px;font-size:14px;margin-top:13px;font-family:inherit;resize:vertical}
   .receipt .rl{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.05);font-size:14px}
   .receipt .rl:last-of-type{border-bottom:none}
-  .receipt .rl .k{color:#8a8aa0;flex:0 0 auto}
+  .receipt .rl .k{color:#6a6a80;flex:0 0 auto}
   .receipt .rl .v{font-weight:700;text-align:right}
   @media print{body{background:#fff}.brand .s,.foot,.sosbtn,.dvbtns,#rateCard,#mapcard{display:none!important}}
   /* Embed mode (inside the hero page's iframe): drop our own chrome, show map + cards only. */
@@ -352,10 +353,10 @@ function render(d){
     const rb=d.rebook||{}, p=new URLSearchParams();
     if(rb.name)p.set('name',rb.name); if(rb.phone)p.set('phone',rb.phone);
     if(rb.from)p.set('pickup',rb.from); if(rb.to)p.set('dropoff',rb.to);
-    const rebook='<a class="btn" href="./?'+p.toString()+'" style="background:var(--teal)">🔁 Book my return trip</a>';
+    const rebook='<a class="btn" href="./?'+p.toString()+'">🔁 Book my return trip</a>';
     after=receipt+rate+rebook;
   }
-  const statusCard='<div class="card'+(d.cancelled?' cancel':'')+'">'+(d.clientName&&!d.cancelled?'<div class="greet">Hi '+esc(d.clientName)+' 👋</div>':'')+(d.cancelled?'':'<span class="pulse"></span>')+'<span class="headline">'+esc(d.headline)+'</span><div class="ref">'+esc(d.ref)+(when?' · '+esc(when):'')+'</div>'+etaChip+'</div>';
+  const statusCard='<div class="card'+(d.cancelled?' cancel':'')+'">'+(d.clientName&&!d.cancelled?'<div class="greet">Hi '+esc(d.clientName)+' 👋</div>':'')+(d.cancelled||st('complete')?'':'<span class="pulse"></span>')+'<span class="headline">'+esc(d.headline)+'</span><div class="ref">'+esc(d.ref)+(when?' · '+esc(when):'')+'</div>'+etaChip+'</div>';
   const timelineCard='<div class="card"><div class="hsteps">'+steps+'</div></div>';
   const mapSlot='<div id="mapslot"></div>';
   // Phase-adaptive order. Arrived → the driver/plate card jumps up so the client
@@ -456,5 +457,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="member-install.js" defer></script>
 </body>
 </html>

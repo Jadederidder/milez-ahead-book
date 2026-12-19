@@ -70,7 +70,8 @@
   label.lab:first-of-type{margin-top:0}
   input,textarea,select{width:100%;font:15px inherit;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink)}
   input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal)}
-  .rm{border:none;background:none;color:#c0392b;font-size:22px;line-height:1;cursor:pointer;padding:0 4px;align-self:center}
+  .rm{border:1px solid #f0d4d0;background:#fff6f5;color:#c0392b;font-size:16px;line-height:0;cursor:pointer;padding:8px;border-radius:10px;align-self:center;display:flex;align-items:center;justify-content:center}
+  .rm svg.ic{width:17px;height:17px}
   input[readonly]{background:#f6f5f1;color:var(--muted)}
   textarea{min-height:74px;resize:vertical}
   .hint{font-size:12px;color:var(--muted);margin:5px 0 0}
@@ -121,6 +122,26 @@
   .navbar a svg.ic,.navbar button svg.ic{width:19px;height:19px}
   .navbar a.nbook{flex:0 0 54px;background:linear-gradient(150deg,var(--navy),var(--teal));color:#fff;width:50px;height:50px;border-radius:50%;justify-content:center;margin-top:-20px;box-shadow:0 8px 20px rgba(13,43,70,.4);gap:0}
   .navbar a.nbook svg.ic{width:24px;height:24px;color:#fff}
+  /* Branded dialogs + toasts — replace native alert()/confirm() (no system popups) */
+  .mz-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(16,22,38,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .22s}
+  .mz-ov.in{opacity:1}
+  .mz-dlg{width:100%;max-width:360px;background:#fff;border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(16,22,38,.4);transform:translateY(12px) scale(.98);transition:transform .24s cubic-bezier(.2,.7,.2,1)}
+  .mz-ov.in .mz-dlg{transform:none}
+  .mz-dtitle{font-weight:800;font-size:17px;color:var(--navy);letter-spacing:-.01em}
+  .mz-dbody{font-size:14px;color:var(--muted);line-height:1.55;margin-top:9px}
+  .mz-warn{margin-top:12px;background:#fff4e0;color:#8a5a00;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45}
+  .mz-dbtns{display:flex;gap:10px;margin-top:20px}
+  .mz-dbtns button{flex:1;padding:12px;border-radius:12px;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--navy)}
+  .mz-dbtns .mz-dok{border:none;background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff}
+  .mz-dbtns .mz-dok.danger{background:#e23744;box-shadow:0 4px 12px rgba(226,55,68,.3)}
+  .mz-toast{position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-14px);z-index:210;max-width:90%;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(16,22,38,.25);opacity:0;transition:opacity .25s,transform .25s;text-align:center}
+  .mz-toast.in{opacity:1;transform:translateX(-50%) translateY(0)}
+  .mz-toast.err{background:#fdecec;color:#c0392b}
+  .mz-toast.ok{background:#e8f5ee;color:#137a45}
+  /* Section header with a discoverable Close */
+  .sechd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .sechd h2{margin:0}
+  .mz-close{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:700;font-size:12px;padding:6px 12px;border-radius:999px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -147,12 +168,29 @@ const Q=new URLSearchParams(location.search);
 const H=new URLSearchParams((location.hash||'').replace(/^#/,''));
 const S=Q.get('s')||Q.get('token')||Q.get('t')||H.get('s')||H.get('token')||'';
 // Home-screen app support: remember the newest token so the installed icon
-// works without a fresh WhatsApp link (tokens now live 30 days).
+// works without a fresh link.
 let TOKEN=S;
 try{ if(S){localStorage.setItem('mz_s',S);} else {TOKEN=localStorage.getItem('mz_s')||'';} }catch(_){}
-// Hardening: the token never lingers in the address bar / browser history —
-// stored above, then stripped. The link itself still works everywhere.
-try{ if(S){const u=new URL(location.href);['s','token','t'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);} }catch(_){}
+// In-app browsers (WhatsApp / Instagram / Facebook / Messenger) CANNOT install a
+// PWA, so to save the app the member must hop to Chrome/Safari. That "Open in
+// browser" handoff copies the CURRENT url — so the token has to still be reachable
+// in it, or the external browser lands code-less and bounces the member back into
+// WhatsApp forever (the install dead-loop JD hit). We therefore keep the token in
+// the URL FRAGMENT (never sent to the server, kept out of request logs / Referer)
+// WHILE inside an in-app browser, and strip it entirely in a real browser once it
+// is safely persisted to localStorage.
+const UA=navigator.userAgent||'';
+const IN_APP_BROWSER=/(WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/)/i.test(UA);
+try{
+  const u=new URL(location.href);
+  ['s','token','t'].forEach(k=>u.searchParams.delete(k));
+  if(IN_APP_BROWSER && TOKEN){
+    u.hash='s='+encodeURIComponent(TOKEN); // survives the Open-in-Chrome/Safari hop
+  } else {
+    u.hash=''; // real browser / installed app — token already in localStorage
+  }
+  history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);
+}catch(_){}
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Drawn line icons — one visual voice, no emoji (the premium pass, 2026-08-20).
 const _i=p=>`<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
@@ -169,6 +207,7 @@ const IC={
   pin:_i('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'),
   gift:_i('<rect x="3" y="8" width="18" height="5"/><path d="M5 13v8h14v-8M12 8v13M12 8s-2.5-6-6-3.5S12 8 12 8zm0 0s2.5-6 6-3.5S12 8 12 8z"/>'),
   home:_i('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>'),
+  trash:_i('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),
 };
 const statusLabel=st=>({completed:'Completed',in_progress:'In progress',driver_confirmed:'Driver confirmed',driver_assigned:'Driver allocated',captured:'Received',awaiting_driver:'Arranging',cancelled:'Cancelled',no_show:'No-show'}[st]||st);
 const money=n=>n==null?'':'R'+Number(n).toFixed(0);
@@ -231,21 +270,25 @@ async function load(){
 }
 function placesRows(list){
   if(!list||!list.length)return '<div class="hint" style="padding:6px 0 2px">No saved places yet — add your Home, Work or airport below.</div>';
-  return list.map(pl=>`<div class="trip"><div><div class="when">📍 ${esc(pl.label)}</div><div class="route">${esc(pl.address)}</div></div><button class="rm" onclick="delPlace('${pl.id}')" aria-label="Remove ${esc(pl.label)}">×</button></div>`).join('');
+  return list.map(pl=>`<div class="trip"><div><div class="when">📍 ${esc(pl.label)}</div><div class="route">${esc(pl.address)}</div></div><button class="rm" onclick="delPlace('${pl.id}')" aria-label="Remove ${esc(pl.label)}">${IC.trash}</button></div>`).join('');
 }
 async function addPlace(){
   const label=document.getElementById('pl_label').value;
   const address=document.getElementById('pl_addr').value.trim();
-  if(!address){alert('Please enter an address.');return;}
+  if(!address){mzToast('Please enter an address.','err');return;}
   const btn=document.getElementById('addPlace');btn.disabled=true;btn.textContent='Adding…';
   const r=await call({action:'place_add',label,address});
   btn.disabled=false;btn.textContent='Add place';
-  if(r.error){alert(r.error);return;}
+  if(r.error){mzToast(r.error,'err');return;}
   window._data.places=r.places;document.getElementById('placesList').innerHTML=placesRows(r.places);document.getElementById('pl_addr').value='';
 }
 async function delPlace(id){
+  const pl=((window._data&&window._data.places)||[]).find(p=>String(p.id)===String(id));
+  const label=pl?pl.label:'this place';
+  const ok=await mzConfirm({title:'Remove '+label+'?',body:'This deletes the saved address. You can always add it again later.',confirmLabel:'Remove',cancelLabel:'Keep it',danger:true});
+  if(!ok)return;
   const r=await call({action:'place_delete',id});
-  if(r.error){alert(r.error);return;}
+  if(r.error){mzToast(r.error,'err');return;}
   window._data.places=r.places;document.getElementById('placesList').innerHTML=placesRows(r.places);
 }
 const CHANGEABLE=['captured','awaiting_driver','driver_assigned','driver_confirmed'];
@@ -290,7 +333,7 @@ async function saveTrip(i){
   const t=(window._data.trips||[])[i]; if(!t) return;
   const payload={action:'trip_amend',trip_id:t.id,trip_date:val('e-date-'+i),pickup_time:val('e-time-'+i),pickup_address:val('e-pick-'+i),dropoff_address:val('e-drop-'+i)};
   const r=await call(payload);
-  if(r.error){alert(r.error);return;}
+  if(r.error){mzToast(r.error,'err');return;}
   await load();
   window.scrollTo(0,0);
 }
@@ -300,10 +343,11 @@ async function cancelTrip(i){
   // (driver already committed) — the client must know BEFORE confirming.
   const pickupMs=t.pickup_time?new Date(t.trip_date+'T'+t.pickup_time+'+02:00').getTime():null;
   const late=pickupMs!=null&&!isNaN(pickupMs)&&pickupMs-Date.now()<=60*60*1000;
-  const warn=late?'\n\n⚠ Pickup is within the hour — cancelling now still uses 1 ride credit (your driver is already committed).':'';
-  if(!confirm('Cancel this trip on '+fmt(t.trip_date)+'? This can\'t be undone.'+warn))return;
+  const warn=late?'<div class="mz-warn">⚠ Pickup is within the hour — cancelling now still uses <b>1 ride credit</b> (your driver is already committed).</div>':'';
+  const ok=await mzConfirm({title:'Cancel this trip?',body:'<b>'+fmt(t.trip_date)+(t.pickup_time?' · '+String(t.pickup_time).slice(0,5):'')+'</b><br>This can\'t be undone.'+warn,confirmLabel:'Cancel trip',cancelLabel:'Keep trip',danger:true});
+  if(!ok)return;
   const r=await call({action:'trip_cancel',trip_id:t.id});
-  if(r.error){alert(r.error);return;}
+  if(r.error){mzToast(r.error,'err');return;}
   await load();
 }
 // WhatsApp's Android in-app browser CRASHES on native <input type=time> —
@@ -492,7 +536,7 @@ function render(p,trips,places){
     <a href="https://wa.me/27799722798" class="chatbar" style="display:block;margin-bottom:10px;background:linear-gradient(135deg,#25b563,#128c50);color:#fff;font-weight:800;font-size:14px;padding:11px;border-radius:14px;text-align:center;text-decoration:none;box-shadow:0 6px 16px rgba(18,140,80,.3)">💬 Chat to us on WhatsApp</a>
 
     <div class="card sec" id="sec-trips" style="display:none">
-      <h2>My trips</h2>
+      <div class="sechd"><h2>My trips</h2><button type="button" class="mz-close" onclick="closeSec()" aria-label="Close">✕ Close</button></div>
       ${upcoming.length?`<div class="lab" style="margin:0 0 4px">UPCOMING</div>`+upcoming.map(t=>tripRow(t,trips.indexOf(t))).join(''):'<div class="hint">No upcoming trips.</div>'}
       ${past.length?`
         <button type="button" onclick="toggleSec('past')" style="margin-top:14px;width:100%;text-align:left;background:#f6f5f1;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-weight:700;font-size:13px;color:var(--navy)">Past trips · ${past.length} <span style="float:right;color:#9aa1ab">▾</span></button>
@@ -500,7 +544,7 @@ function render(p,trips,places){
     </div>
 
     <div class="card sec" id="sec-statement" style="display:none">
-      <h2>My statement</h2>
+      <div class="sechd"><h2>My statement</h2><button type="button" class="mz-close" onclick="closeSec()" aria-label="Close">✕ Close</button></div>
       ${pols?`<div style="background:linear-gradient(135deg,#102245,#0d4f4a);border-radius:14px;padding:14px 16px;margin-bottom:12px;color:#fff">
         <div style="display:flex;align-items:center;gap:10px">
           <div style="font-size:22px">🎟</div>
@@ -556,7 +600,7 @@ function render(p,trips,places){
     </div>
 
     <div class="card sec" id="sec-details" style="display:none">
-      <h2>Your details</h2>
+      <div class="sechd"><h2>Your details</h2><button type="button" class="mz-close" onclick="closeSec()" aria-label="Close">✕ Close</button></div>
       <div class="msg ok" id="saved" style="display:none">Saved ✓</div>
       <label class="lab">Full name</label><input id="full_name" value="${esc(p.full_name)}">
       <label class="lab">Email</label><input id="email" type="email" value="${esc(p.email)}" placeholder="you@example.com">
@@ -569,7 +613,7 @@ function render(p,trips,places){
     </div>
 
     <div class="card sec" id="sec-places" style="display:none">
-      <h2>My places</h2>
+      <div class="sechd"><h2>My places</h2><button type="button" class="mz-close" onclick="closeSec()" aria-label="Close">✕ Close</button></div>
       <div class="hint" style="margin:-6px 0 10px">Save the addresses you use most — Home, Work, your airport — so booking is one tap.</div>
       <div id="placesList">${placesRows(places)}</div>
       <label class="lab">Add a place</label>
@@ -638,7 +682,7 @@ async function callMe(btn){
   btn.disabled=true;const was=btn.textContent;btn.textContent='Requesting…';
   const r=await call({action:'callback'});
   btn.textContent=r&&!r.error?'✓ We\'ll phone you shortly':was;
-  if(r&&r.error){alert(r.error);btn.disabled=false;btn.textContent=was;}
+  if(r&&r.error){mzToast(r.error,'err');btn.disabled=false;btn.textContent=was;}
 }
 async function sendPdf(){
   // WhatsApp's in-app browser silently blocks file downloads (Mrs Brand, Mrs
@@ -775,7 +819,7 @@ async function savePdf(){
   try{
     const doc=await buildStatementDoc();
     doc.save('Milez-Ahead-statement.pdf');
-  }catch(e){ alert('Could not build the PDF — please try again.'); }
+  }catch(e){ mzToast('Could not build the PDF — please try again.','err'); }
   finally{ if(btn){btn.disabled=false;btn.textContent='📄 Send my statement to this WhatsApp';} }
 }
 async function save(){
@@ -787,7 +831,48 @@ async function save(){
     special_requirements:document.getElementById('special_requirements').value});
   btn.disabled=false;btn.textContent='Save my details';
   const s=document.getElementById('saved');
-  if(r.error){alert(r.error);}else{s.style.display='block';setTimeout(()=>s.style.display='none',2500);}
+  if(r.error){mzToast(r.error,'err');}else{s.style.display='block';setTimeout(()=>s.style.display='none',2500);}
+}
+// ---- Branded in-app dialogs (no native alert/confirm — JD's no-native-popups rule) ----
+function mzToast(msg,kind){
+  if(!document.body){return;}
+  const t=document.createElement('div');
+  t.className='mz-toast '+(kind==='ok'?'ok':'err');
+  t.setAttribute('role','status');
+  t.textContent=String(msg||'');
+  document.body.appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('in'));
+  setTimeout(()=>{t.classList.remove('in');setTimeout(()=>t.remove(),320);}, kind==='ok'?2600:4400);
+}
+// Returns a Promise<boolean>. body may contain trusted HTML; title is escaped.
+function mzConfirm(opts){
+  opts=opts||{};
+  return new Promise(function(resolve){
+    const ov=document.createElement('div');
+    ov.className='mz-ov';
+    ov.innerHTML='<div class="mz-dlg" role="dialog" aria-modal="true" aria-label="'+esc(opts.title||'Confirm')+'">'
+      +'<div class="mz-dtitle">'+esc(opts.title||'')+'</div>'
+      +(opts.body?'<div class="mz-dbody">'+opts.body+'</div>':'')
+      +'<div class="mz-dbtns">'
+        +'<button type="button" class="mz-dcancel">'+esc(opts.cancelLabel||'Cancel')+'</button>'
+        +'<button type="button" class="mz-dok'+(opts.danger?' danger':'')+'">'+esc(opts.confirmLabel||'Confirm')+'</button>'
+      +'</div></div>';
+    document.body.appendChild(ov);
+    requestAnimationFrame(()=>ov.classList.add('in'));
+    let done=false;
+    function close(val){ if(done)return; done=true; ov.classList.remove('in'); setTimeout(()=>ov.remove(),250); document.removeEventListener('keydown',onKey); resolve(val); }
+    function onKey(e){ if(e.key==='Escape')close(false); }
+    ov.querySelector('.mz-dcancel').addEventListener('click',()=>close(false));
+    ov.querySelector('.mz-dok').addEventListener('click',()=>close(true));
+    ov.addEventListener('click',e=>{ if(e.target===ov)close(false); });
+    document.addEventListener('keydown',onKey);
+  });
+}
+// Collapse any open section + clear tile highlight (the discoverable "Close").
+function closeSec(){
+  document.querySelectorAll('.sec').forEach(el=>{el.style.display='none';});
+  document.querySelectorAll('[id^="tile-"]').forEach(el=>{el.style.borderColor='var(--line)';el.style.boxShadow='0 1px 2px rgba(20,30,50,.05)';});
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 function show(html){document.getElementById('main').innerHTML=html;}
 // Trip details (member-trip.js): a full itinerary sheet for one trip. If the script
@@ -815,5 +900,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="member-install.js" defer></script>
 </body>
 </html>
