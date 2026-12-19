@@ -569,10 +569,19 @@ function tripRow(t,i){
 // A membership-covered trip must not print the insurer-basis fare; a cancelled, unpaid trip owes nothing.
 function fareCell(t){
   const cp=t.client_payment;
-  if(cp&&cp.state==='covered')return '<div class="fare" style="font-size:12px;font-weight:700;color:var(--teal)">Covered</div>';
-  if(cp&&cp.state==='none')return '<div class="fare"></div>';
+  // Credits this trip drew from the membership — same basis as the statement (credits_effective),
+  // 0 for a trip cancelled in time. Lets a credit-charged ride state its cost instead of a blank.
+  const cr=(t.status==='cancelled'&&!t.late_cancelled)?0:(t.credits_effective!=null?Number(t.credits_effective):(cp&&cp.state==='covered'?1:0));
+  const creditCell=`<div class="fare" style="font-size:12px;font-weight:700;color:var(--teal)">${cr===1?'1 credit':cr+' credits'}</div>`;
+  // Membership-covered ride: show the credits drawn (e.g. "1 credit"), never an insurer-basis rand figure.
+  if(cp&&cp.state==='covered')return cr>0?creditCell:'<div class="fare" style="font-size:12px;font-weight:700;color:var(--teal)">Covered</div>';
+  // Owes no rand (cancelled/unpaid): blank, unless a credit was still drawn (e.g. a late cancel).
+  if(cp&&cp.state==='none')return cr>0?creditCell:'<div class="fare"></div>';
   if(cp&&(cp.state==='paid'||cp.state==='due')&&cp.amount!=null)return `<div class="fare">${money(cp.amount)}</div>`;
-  return `<div class="fare">${money(t.fare)}</div>`;
+  if(t.fare!=null)return `<div class="fare">${money(t.fare)}</div>`;
+  // No rand price at all: if the ride drew credits, show them so every row states a cost.
+  if(cr>0)return creditCell;
+  return '<div class="fare"></div>';
 }
 async function cancelTrip(i){
   const t=(window._data.trips||[])[i]; if(!t) return;
@@ -950,7 +959,7 @@ function render(p,trips,places){
               ${reasons.length?`<div class="swhy">+ ${reasons.join(' · ')}</div>`:''}
             </div>
             <div class="sx">
-              ${window._data&&window._data.credits?`<span class="scr">${cr?cr+(cr===1?' credit':' credits'):'—'}</span>`:''}
+              ${(cr>0||(window._data&&window._data.credits))?`<span class="scr">${cr?cr+(cr===1?' credit':' credits'):'—'}</span>`:''}
               ${t.fare!=null?`<span class="sfare">${money(t.fare)}</span>`:''}
             </div>
           </div>`;
