@@ -353,10 +353,10 @@ function render(d){
     const rb=d.rebook||{}, p=new URLSearchParams();
     if(rb.name)p.set('name',rb.name); if(rb.phone)p.set('phone',rb.phone);
     if(rb.from)p.set('pickup',rb.from); if(rb.to)p.set('dropoff',rb.to);
-    const rebook='<a class="btn" href="./?'+p.toString()+'" style="background:var(--teal)">🔁 Book my return trip</a>';
+    const rebook='<a class="btn" href="./?'+p.toString()+'">🔁 Book my return trip</a>';
     after=receipt+rate+rebook;
   }
-  const statusCard='<div class="card'+(d.cancelled?' cancel':'')+'">'+(d.clientName&&!d.cancelled?'<div class="greet">Hi '+esc(d.clientName)+' 👋</div>':'')+(d.cancelled?'':'<span class="pulse"></span>')+'<span class="headline">'+esc(d.headline)+'</span><div class="ref">'+esc(d.ref)+(when?' · '+esc(when):'')+'</div>'+etaChip+'</div>';
+  const statusCard='<div class="card'+(d.cancelled?' cancel':'')+'">'+(d.clientName&&!d.cancelled?'<div class="greet">Hi '+esc(d.clientName)+' 👋</div>':'')+(d.cancelled||st('complete')?'':'<span class="pulse"></span>')+'<span class="headline">'+esc(d.headline)+'</span><div class="ref">'+esc(d.ref)+(when?' · '+esc(when):'')+'</div>'+etaChip+'</div>';
   const timelineCard='<div class="card"><div class="hsteps">'+steps+'</div></div>';
   const mapSlot='<div id="mapslot"></div>';
   // Phase-adaptive order. Arrived → the driver/plate card jumps up so the client
