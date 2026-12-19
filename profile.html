@@ -261,7 +261,28 @@ async function load(){
   const p=r.profile;
   const _hr=new Date().getHours();
   const _part=_hr<12?'Good morning':_hr<18?'Good afternoon':'Good evening';
-  document.getElementById('sub').textContent=(p.full_name?_part+', '+p.full_name.split(' ')[0]:_part)+(_hr<18?' ☀️':' 🌙');
+  const _emoji=_hr<18?' ☀️':' 🌙';
+  // full_name in the customer book is almost always "Title Initial Surname"
+  // (AppSheet/MUA import): "Mr A Barausse", "Dr S Naidoo", "Mr & Mrs Barnard".
+  // The title is ALREADY in the data — parse and use it (never default to "Mr",
+  // which misgenders the Mrs/Ms/Miss members). Greet "Title Surname" with the
+  // middle initial dropped; keep couples verbatim; greet a real first name as-is;
+  // and stay dangling-proof (no usable name -> plain "Good morning").
+  const _TITLES=/^(mr|mrs|ms|miss|dr|prof|sir|adv)\.?$/i;
+  const _raw=((p&&p.full_name)||'').replace(/\s+/g,' ').trim();
+  let _who='';
+  if(_raw){
+    if(_raw.indexOf('&')>=0){ _who=_raw; }                 // "Mr & Mrs Barnard"
+    else {
+      const _tok=_raw.split(' ');
+      if(_TITLES.test(_tok[0])){
+        const _ti=_tok[0].replace(/\.$/,'');               // "Mr." -> "Mr"
+        const _sur=_tok.slice(1).filter(t=>!/^[A-Za-z]\.?$/.test(t)).join(' '); // drop initials
+        if(_sur) _who=_ti+' '+_sur;                        // "Mr Barausse"
+      } else { _who=_tok[0]; }                             // real first name
+    }
+  }
+  document.getElementById('sub').textContent=_part+(_who?', '+_who:'')+_emoji;
   if(r.credits){const b=document.getElementById('bal');b.style.display='inline-block';b.textContent=`🎟 ${r.credits.left}/${r.credits.total}`;b.title=`${r.credits.left} of ${r.credits.total} rides left`;}
   window._data=r;
   render(p,r.trips||[],r.places||[]);
@@ -606,15 +627,24 @@ function render(p,trips,places){
     </div>
 
     <nav class="navbar">
-      <button type="button" class="act" onclick="window.scrollTo({top:0,behavior:'smooth'})">${IC.home}Home</button>
-      <button type="button" onclick="openSec('trips')">${IC.case}Trips</button>
+      <button type="button" id="nav-home" class="nbtn act" aria-current="page" onclick="closeSec()">${IC.home}Home</button>
+      <button type="button" id="nav-trips" class="nbtn" onclick="openSec('trips')">${IC.case}Trips</button>
       <a class="nbook" href="book.html?s=${encodeURIComponent(TOKEN)}" aria-label="Book a trip">${IC.book}</a>
-      <button type="button" onclick="openSec('statement')">${IC.doc}Statement</button>
-      <button type="button" onclick="openSec('details')">${IC.person}Account</button>
+      <button type="button" id="nav-statement" class="nbtn" onclick="openSec('statement')">${IC.doc}Statement</button>
+      <button type="button" id="nav-account" class="nbtn" onclick="openSec('details')">${IC.person}Account</button>
     </nav>
   `);
 }
 function toggleSec(k){const el=document.getElementById('sec-'+k);if(el)el.style.display=el.style.display==='none'?'block':'none';}
+// Light the bottom-tab matching the live view. Sections map to tabs; 'home'
+// (nothing open) lights Home. A section with no tab (e.g. places, opened from a
+// tile) lights none, which is honest — the user isn't on a tab-bar destination.
+function setNav(view){
+  const map={home:'nav-home',trips:'nav-trips',statement:'nav-statement',details:'nav-account'};
+  document.querySelectorAll('.navbar .nbtn').forEach(b=>{b.classList.remove('act');b.removeAttribute('aria-current');});
+  const el=map[view]&&document.getElementById(map[view]);
+  if(el){el.classList.add('act');el.setAttribute('aria-current','page');}
+}
 function openSec(k){
   const target=document.getElementById('sec-'+k); if(!target) return;
   const wasOpen=target.style.display!=='none';
@@ -624,6 +654,9 @@ function openSec(k){
     target.style.display='block';
     const tl=document.getElementById('tile-'+k); if(tl){tl.style.borderColor='var(--teal)';tl.style.boxShadow='0 0 0 2px rgba(12,139,134,.18)';}
     target.scrollIntoView({behavior:'smooth',block:'start'});
+    setNav(k);
+  } else {
+    setNav('home');
   }
 }
 function bookAgain(i){
@@ -855,6 +888,7 @@ function mzConfirm(opts){
 function closeSec(){
   document.querySelectorAll('.sec').forEach(el=>{el.style.display='none';});
   document.querySelectorAll('[id^="tile-"]').forEach(el=>{el.style.borderColor='var(--line)';el.style.boxShadow='0 1px 2px rgba(20,30,50,.05)';});
+  setNav('home');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function show(html){document.getElementById('main').innerHTML=html;}
