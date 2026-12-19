@@ -208,7 +208,24 @@ const WA='https://wa.me/27799722798';
 const CALL='+27799722798';
 const SA_CENTER={lat:-26.14,lng:28.04};
 const Q=new URLSearchParams(location.search);
-const TOKEN=Q.get('s')||new URLSearchParams(location.hash.slice(1)).get('s')||'';
+const H=new URLSearchParams((location.hash||'').replace(/^#/,''));
+// Tolerant token read: normally ?s=<token>, but a link can carry ?token=/?t= or #s=.
+// Persist to localStorage so the installed PWA (start_url has no query) reopens signed in.
+const S=Q.get('s')||Q.get('token')||Q.get('t')||H.get('s')||H.get('token')||'';
+let TOKEN=S;
+try{ if(S){localStorage.setItem('mz_s',S);} else {TOKEN=localStorage.getItem('mz_s')||'';} }catch(_){}
+// Preview mode (JD / design review only): ?preview=1 shows the demo states + the
+// Idle/Trip-live toggle WITHOUT a session. Real members never see either.
+const PREVIEW=Q.get('preview')==='1';
+// Scrub the token from the address bar (privacy), same pattern as profile.html —
+// keep it in the hash only inside an in-app browser so the Open-in-Safari hop survives.
+const UA=navigator.userAgent||'';
+const IN_APP_BROWSER=/(WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/)/i.test(UA);
+try{ const u=new URL(location.href);
+  ['s','token','t'].forEach(k=>u.searchParams.delete(k));
+  if(IN_APP_BROWSER && TOKEN){ u.hash='s='+encodeURIComponent(TOKEN); } else { u.hash=''; }
+  history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);
+}catch(_){}
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id);
 let _map,_ready,_tilesOk,_me,_meMarker,_drvMarker,_drvHalo,_pickupMarker,_ds,_routeCasing,_routeLine,
@@ -358,7 +375,7 @@ function renderPills(){
 function renderNextRow(){
   const n=el('nextLine'); n.innerHTML='';
   if(_state!=='idle')return;
-  const nx=(_data?pickNext(_data.trips):null)||DEMO_NEXT;
+  const nx=(_data?pickNext(_data.trips):null)||(PREVIEW?DEMO_NEXT:null);
   if(!nx)return;
   n.innerHTML=`<button class="nextrow" onclick="openNextTrip()">
     <span class="nr-lead">Next trip ·</span>
@@ -402,7 +419,7 @@ function paintLiveSheet(d){
 /* ---------- trip details drawer ---------- */
 function trRow(ic,k,v){ return `<div class="tr-row"><span class="tr-ic">${ic}</span><div style="min-width:0"><div class="tr-k">${esc(k)}</div><div class="tr-v">${esc(v)}</div></div></div>`; }
 function openNextTrip(){
-  const nx=(_data?pickNext(_data.trips):null)||DEMO_NEXT; if(!nx)return;
+  const nx=(_data?pickNext(_data.trips):null)||(PREVIEW?DEMO_NEXT:null); if(!nx)return;
   const clock='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
   const pin='<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.3-6.5-10.3A6.5 6.5 0 0 1 18.5 10.7C18.5 15.7 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.3"/></svg>';
   const flag='<svg viewBox="0 0 24 24"><path d="M6 4v17"/><path d="M6 4h11l-2 4 2 4H6"/></svg>';
@@ -424,7 +441,7 @@ function setState(s){
   _state=s;
   el('pvw-idle').classList.toggle('on',s==='idle');
   el('pvw-live').classList.toggle('on',s==='live');
-  if(s==='live'&&!_live)_live=DEMO_LIVE;
+  if(s==='live'&&!_live&&PREVIEW)_live=DEMO_LIVE;
   renderBar(); renderPills(); renderNextRow();
   const sc=el('shortcuts');
   if(s==='live'){
@@ -463,11 +480,14 @@ function paintTop(){ const p=(_data&&_data.profile)||{}; paintAva(el('avaBtn'),p
 
 /* ---------- boot ---------- */
 async function boot(){
+  // No session and not a preview → hand off to the hub, which owns sign-in / recovery.
+  if(!TOKEN && !PREVIEW){ location.replace('profile.html'); return; }
+  if(!PREVIEW){ const p=el('pvw'); if(p)p.remove(); }   // dev toggle is preview-only
   paintTop();
   setState('idle');
   locate();
   loadMaps();
-  if(!TOKEN){ return; }
+  if(!TOKEN){ return; }                                  // preview with no token: demo states only
   const d=await call({action:'context'});
   if(d&&!d.error){ _data=d; paintTop();
     const nx=pickNext(d.trips);
@@ -476,6 +496,15 @@ async function boot(){
   }
 }
 boot();
+
+// PWA service worker — brick-safe, network-first for navigations (see sw.js).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+      console.warn('[pwa] service worker registration failed', e && e.message);
+    });
+  });
+}
 </script>
 </body>
 </html>
