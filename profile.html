@@ -83,6 +83,17 @@
   input:focus,textarea:focus,select:focus{outline:none;border-color:var(--teal)}
   .rm{border:1px solid #f0d4d0;background:#fff6f5;color:#c0392b;font-size:16px;line-height:0;cursor:pointer;padding:8px;border-radius:10px;align-self:center;display:flex;align-items:center;justify-content:center}
   .rm svg.ic{width:17px;height:17px}
+  .rm{min-width:44px;min-height:44px;justify-content:center}
+  .trip.place{align-items:center}
+  .ptxt{min-width:0;flex:1}
+  .ptxt .when,.ptxt .route{overflow-wrap:anywhere}
+  .pnote{margin-top:4px;font-size:12px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+  .pact{flex:none;display:flex;gap:8px;align-items:center}
+  .pedit{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:13px;border-radius:10px;cursor:pointer}
+  .pedit svg.ic{width:15px;height:15px}
+  .pedit:active{background:#f6f5f1}
+  .trip.place.saving{opacity:.55}
+  .trip.place.saving .pedit,.trip.place.saving .rm{pointer-events:none}
   input[readonly]{background:#f6f5f1;color:var(--muted)}
   textarea{min-height:74px;resize:vertical}
   .hint{font-size:12px;color:var(--muted);margin:5px 0 0}
@@ -331,7 +342,76 @@ async function load(){
 }
 function placesRows(list){
   if(!list||!list.length)return '<div class="hint" style="padding:6px 0 2px">No saved places yet — add your Home, Work or airport below.</div>';
-  return list.map(pl=>`<div class="trip"><div><div class="when">📍 ${esc(pl.label)}</div><div class="route">${esc(pl.address)}</div></div><button class="rm" onclick="delPlace('${pl.id}')" aria-label="Remove ${esc(pl.label)}">${IC.trash}</button></div>`).join('');
+  return list.map(pl=>`<div class="trip place${pl._saving?' saving':''}" data-place="${esc(pl.id)}"><div class="ptxt"><div class="when">📍 ${esc(pl.label)}</div><div class="route">${esc(pl.address)}</div>${pl.notes?`<div class="pnote">${esc(pl.notes)}</div>`:''}</div><div class="pact"><button type="button" class="pedit" onclick="editPlace('${esc(pl.id)}')" aria-label="Edit ${esc(pl.label)}"${pl._saving?' disabled':''}>${IC.pencil}<span>Edit</span></button><button class="rm" onclick="delPlace('${esc(pl.id)}')" aria-label="Remove ${esc(pl.label)}"${pl._saving?' disabled':''}>${IC.trash}</button></div></div>`).join('');
+}
+function renderPlaces(){const el=document.getElementById('placesList');if(el)el.innerHTML=placesRows((window._data&&window._data.places)||[]);}
+// ---- Edit a saved place ---------------------------------------------------------
+// Same member write path as add/remove (server-side owner-only). Optimistic: the list
+// updates at once; if the save fails the list rolls back and the sheet re-opens with the
+// member's text + an inline error. The address is re-resolved server-side ONLY when it
+// changed (a changed address drops its old coordinates); an untouched one keeps them.
+const PLACE_LABELS=['Home','Work','Airport','Gym','Family','Other'];
+function placeSheet(pl,draft,err){
+  const d=draft||{label:pl.label,address:pl.address,notes:pl.notes||''};
+  const notesOk=!!(window._data&&window._data.notes_supported);
+  const labels=PLACE_LABELS.includes(d.label)?PLACE_LABELS:[d.label].concat(PLACE_LABELS);
+  document.querySelectorAll('.mz-ov.mz-pe').forEach(x=>x.remove()); // never two edit sheets (duplicate ids)
+  const ov=document.createElement('div');
+  ov.className='mz-ov mz-bs mz-pe';
+  ov.innerHTML='<form class="mz-dlg" role="dialog" aria-modal="true" aria-labelledby="pe-t" novalidate>'
+    +'<div class="mz-dtitle" id="pe-t">Edit place</div>'
+    +'<label class="lab" for="pe-label">Name</label>'
+    +'<select id="pe-label">'+labels.map(l=>'<option'+(l===d.label?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select>'
+    +'<label class="lab" for="pe-addr">Address</label>'
+    +'<input id="pe-addr" autocomplete="street-address" maxlength="200" value="'+esc(d.address)+'" aria-describedby="pe-addr-h">'
+    +'<div class="hint" id="pe-addr-h"></div>'
+    +(notesOk?'<label class="lab" for="pe-notes">Gate &amp; access notes <span style="text-transform:none;font-weight:500;color:var(--muted)">(optional)</span></label>'
+      +'<textarea id="pe-notes" rows="3" maxlength="200" placeholder="e.g. Gate code 1234 · ring Unit 4 · visitor parking on the left">'+esc(d.notes||'')+'</textarea>'
+      +'<div class="hint" id="pe-count" aria-live="off"></div>':'')
+    +'<div class="mz-warn" id="pe-err" role="alert" style="display:'+(err?'block':'none')+';background:#fdecec;color:#c0392b">'+esc(err||'')+'</div>'
+    +'<div class="mz-dbtns"><button type="button" class="mz-dcancel">Cancel</button><button type="submit" class="mz-dok" id="pe-save">Save changes</button></div></form>';
+  document.body.appendChild(ov);
+  requestAnimationFrame(()=>ov.classList.add('in'));
+  const q=s=>ov.querySelector(s), form=q('form');
+  const addr=q('#pe-addr'), hint=q('#pe-addr-h'), notes=q('#pe-notes'), count=q('#pe-count'), errEl=q('#pe-err');
+  const norm=x=>String(x||'').trim().toLowerCase();
+  const sync=()=>{
+    hint.textContent=(norm(addr.value)!==norm(pl.address))?'New address — we\'ll re-check it the next time you book.':'';
+    if(notes)count.textContent=notes.value.length+' / 200';
+  };
+  addr.addEventListener('input',()=>{sync();errEl.style.display='none';}); if(notes)notes.addEventListener('input',sync); sync();
+  let done=false;
+  const close=(instant)=>{ if(done)return; done=true; document.removeEventListener('keydown',onKey); if(instant){ov.remove();return;} ov.classList.remove('in'); setTimeout(()=>ov.remove(),250); };
+  const onKey=e=>{ if(e.key==='Escape')close(); };
+  document.addEventListener('keydown',onKey);
+  q('.mz-dcancel').addEventListener('click',close);
+  ov.addEventListener('click',e=>{ if(e.target===ov)close(); });
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const val={label:q('#pe-label').value,address:addr.value.trim(),notes:notes?notes.value.trim():undefined};
+    const bad=!val.address?'Please enter an address.':val.address.length<5?'That address looks too short — please add the street and area.':(notes&&val.notes.length>200)?'Access notes can be up to 200 characters.':'';
+    if(bad){errEl.textContent=bad;errEl.style.display='block';addr.focus();return;}
+    close(true);
+    savePlace(pl.id,val);
+  });
+  setTimeout(()=>addr.focus(),60);
+}
+function editPlace(id){
+  const pl=((window._data&&window._data.places)||[]).find(p=>String(p.id)===String(id)); if(!pl)return;
+  placeSheet(pl);
+}
+async function savePlace(id,val){
+  const list=window._data.places, i=list.findIndex(p=>String(p.id)===String(id)); if(i<0)return;
+  const before=list[i];
+  list[i]=Object.assign({},before,{label:val.label,address:val.address,_saving:true},val.notes!==undefined?{notes:val.notes}:{}); // optimistic
+  renderPlaces();
+  const rollback=(msg)=>{const j=window._data.places.findIndex(p=>String(p.id)===String(id)); if(j>=0)window._data.places[j]=before; renderPlaces(); placeSheet(before,val,msg);};
+  let r;
+  try{ r=await call(Object.assign({action:'place_update',id,label:val.label,address:val.address},val.notes!==undefined?{notes:val.notes}:{})); }
+  catch(_){ return rollback('We couldn\'t reach Milez Ahead — check your signal and try again.'); }
+  if(!r||r.error||!r.places)return rollback((r&&r.error)||'We couldn\'t save that just now — please try again.');
+  window._data.places=r.places; if(typeof r.notes_supported==='boolean')window._data.notes_supported=r.notes_supported;
+  renderPlaces(); mzToast('Place updated.','ok');
 }
 async function addPlace(){
   const label=document.getElementById('pl_label').value;
@@ -341,7 +421,7 @@ async function addPlace(){
   const r=await call({action:'place_add',label,address});
   btn.disabled=false;btn.textContent='Add place';
   if(r.error){mzToast(r.error,'err');return;}
-  window._data.places=r.places;document.getElementById('placesList').innerHTML=placesRows(r.places);document.getElementById('pl_addr').value='';
+  window._data.places=r.places;renderPlaces();document.getElementById('pl_addr').value='';
 }
 async function delPlace(id){
   const pl=((window._data&&window._data.places)||[]).find(p=>String(p.id)===String(id));
@@ -350,7 +430,7 @@ async function delPlace(id){
   if(!ok)return;
   const r=await call({action:'place_delete',id});
   if(r.error){mzToast(r.error,'err');return;}
-  window._data.places=r.places;document.getElementById('placesList').innerHTML=placesRows(r.places);
+  window._data.places=r.places;renderPlaces();
 }
 const CHANGEABLE=['captured','awaiting_driver','driver_assigned','driver_confirmed'];
 function isUpcoming(t){return CHANGEABLE.includes(t.status)&&t.trip_date>=new Date().toISOString().slice(0,10);}
