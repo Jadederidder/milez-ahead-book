@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Milez">
 <link rel="apple-touch-icon" href="milez-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="member-tokens.css">
 <style>
   /* Local palette names kept; values now resolve from member-tokens.css
@@ -29,7 +29,7 @@
   header .kick{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);font-weight:800;text-align:center}
   header .kick b{color:#fff}
   header p{margin:2px 0 0;color:#fff;font-size:17px;font-weight:800}
-  header .greeting{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:25px;line-height:1.15;letter-spacing:-.01em;color:#fff;margin:0}
+  header .greeting{font-family:var(--mz-font-ui);font-weight:700;font-size:25px;line-height:1.15;letter-spacing:-.01em;color:#fff;margin:0}
   header .gsub{font-size:12.5px;color:#dbe4f3;margin-top:3px}
   header .bal{position:absolute;top:11px;right:13px;z-index:2;display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.14);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
   /* Trip-state: the next-trip card is tall, so trim redundant chrome (subtitle +
@@ -96,13 +96,13 @@
   /* Membership passport — Phase 2. The member's cover, rides and renewal made a
      visible hero element on the home (was hidden in the statement section + a
      tiny header chip). Daylight surface: ivory card, gold hairline, engraved
-     monogram, Fraunces numerals, mono labels. */
+     monogram, sans numerals, uppercase labels. */
   .passport{position:relative;overflow:hidden;background:var(--mz-ivory-card);border:1px solid var(--mz-line-gold);border-radius:var(--mz-radius-lg);padding:15px 17px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,30,50,.05)}
-  .passport::after{content:"M";position:absolute;right:2px;bottom:-30px;font-family:var(--mz-font-display);font-weight:600;font-size:116px;line-height:1;color:var(--mz-gold);opacity:.08;pointer-events:none}
+  .passport::after{content:"M";position:absolute;right:2px;bottom:-30px;font-family:var(--mz-font-ui);font-weight:600;font-size:116px;line-height:1;color:var(--mz-gold);opacity:.08;pointer-events:none}
   .passport .pk{font-family:var(--mz-font-data);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--mz-gold);font-weight:600}
   .passport .prow{display:flex;gap:16px;margin-top:12px;position:relative}
   .passport .pm{flex:1;min-width:0}
-  .passport .pm .v{font-family:var(--mz-font-display);font-weight:600;font-size:25px;color:var(--mz-ink);line-height:1;letter-spacing:-.01em}
+  .passport .pm .v{font-family:var(--mz-font-ui);font-weight:700;font-size:25px;color:var(--mz-ink);line-height:1;letter-spacing:-.01em}
   .passport .pm .v small{font-size:12px;color:var(--mz-muted);font-weight:500;letter-spacing:0}
   .passport .pm .l{font-family:var(--mz-font-data);font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--mz-muted);margin-top:6px}
   .passport .ppol{margin-top:13px;padding-top:12px;border-top:1px solid var(--mz-line);position:relative}
