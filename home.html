@@ -330,6 +330,9 @@ function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
 /* ---------- map (satellite default) ---------- */
 let _mapFailed=false;
 let _meWatch=null,_meCentered=false;  // continuous "you are here" tracking (armed-response foundation)
+let _barSig=null;  // last driver (phone|name) the Call|Message bar was drawn for — avoids per-poll re-render
+let _liveGen=0;    // bumped on every setState; an in-flight poll from an older generation is dropped
+let _liveFramed=false;  // true once a live trip has framed the driver; stops later polls re-fitting
 window.gm_authFailure=function(){ mapFallback(); };
 /* the on-brand aerial sits permanently behind #map; on tile/auth failure we remove
    #map entirely (dropping Google's error overlay + off-screen SDK nodes) so the
@@ -353,6 +356,7 @@ function initMap(){
   if(!_ready)return;
   _map=new google.maps.Map(el('map'),{center:_me||SA_CENTER,zoom:_me?15:11,disableDefaultUI:true,gestureHandling:'greedy',
     clickableIcons:false,mapTypeId:'hybrid',tilt:0,backgroundColor:'transparent'});
+  if(_me)_meCentered=true;  // map was built centred on the member (fix arrived before the map) → a later fix must not re-centre over their pan
   _tilesOk=false;
   // NON-DESTRUCTIVE load. 'tilesloaded' is flaky on mobile / in-app webviews — it can
   // take far longer than a few seconds to fire even while tiles are actually painting.
@@ -361,7 +365,7 @@ function initMap(){
   // on a genuine failure — gm_authFailure, the script onerror, or the no-SDK timeout.
   google.maps.event.addListenerOnce(_map,'tilesloaded',()=>{_tilesOk=true;});
   placeMe();
-  if(_state==='live')drawLive(_live,true);
+  if(_state==='live'){ drawLive(_live,true); _liveFramed=!!(_live&&_live.driver&&_live.driver.lat!=null); }  // record framing so a later poll can't refit over a pan
 }
 /* Premium "you are here" marker — the member's profile photo (or initials) in a
    gold-ringed circular head that matches the top-banner avatar, a gold tail pointing
@@ -398,9 +402,13 @@ function placeMe(){ if(!_map||!_me||_mapFailed)return;
 function locate(){
   if(!navigator.geolocation)return;
   const onPos=p=>{ _me={lat:p.coords.latitude,lng:p.coords.longitude};
-    // Centre on the FIRST real fix (idle only — never yank the map mid-trip). After that,
-    // updates just move the pin so the member can still pan; the Recenter FAB re-centres.
-    if(_map&&_state!=='live'&&!_meCentered){ _map.setCenter(_me); _map.setZoom(15); _meCentered=true; }
+    // Show the member's real location automatically on the FIRST fix — in EVERY state, no
+    // Home tap needed. In a live trip with a driver already sharing GPS, refit so the member
+    // AND the driver are both framed; otherwise centre on the member. Later fixes only move
+    // the pin (no re-yank) so the member can still pan; the Recenter FAB re-centres.
+    if(_map&&!_meCentered){ _meCentered=true;
+      if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){ drawLive(_live,true); _liveFramed=true; }
+      else { _map.setCenter(_me); _map.setZoom(15); } }
     placeMe(); };
   // One fast fix drops the pin immediately; a continuous watch then keeps "you are here"
   // live for as long as the app is open — the foundation for the armed-response benefit.
@@ -456,8 +464,25 @@ function drawLive(d,fit){
 /* ---------- live feed ---------- */
 async function pollLive(tok){
   if(!tok){return;}
+  const gen=_liveGen;  // snapshot the generation this request belongs to
   try{const r=await fetch(TRACK+'?token='+encodeURIComponent(tok));const d=await r.json();
-    if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live);} }catch(_){ }
+    // Drop a stale response: if the trip left live (or state changed) while this fetch was in
+    // flight, applying it would flash the driver card / contact actions back onto an idle page.
+    if(gen!==_liveGen||_state!=='live')return;
+    if(d&&!d.error){_live=normLive(d);
+      // Frame member + driver the first time driver coordinates arrive (e.g. member's GPS
+      // landed before the driver's), so the driver can't open off-screen. Once framed, later
+      // polls never re-fit — the member keeps whatever pan/zoom they've set.
+      const _dl=_live.driver||{}, _fit=!_liveFramed&&_dl.lat!=null;
+      drawLive(_live,_fit); if(_fit)_liveFramed=true;
+      paintLiveSheet(_live);
+      // Redraw the Call|Message bar only when the driver's phone/name actually changes — not on
+      // every poll. The bar is first drawn (phone-less) at setState('live'); the first poll that
+      // carries the phone adds Message + the name, and after that we leave the live DOM alone so a
+      // 12s poll can't flicker the buttons or steal keyboard focus mid-press.
+      const dv=_live.driver||{}, sig=(dv.phone||'')+'|'+(dv.name||'');
+      if(sig!==_barSig){ _barSig=sig; renderBar(); }
+    } }catch(_){ }
 }
 function normLive(d){
   const dv=d.driver||{};
@@ -558,7 +583,7 @@ el('trip').addEventListener('click',e=>{ if(e.target.id==='trip')closeTrip(); })
    preview-only toggle (#pvw is removed for real members), so every pvw touch is
    null-guarded. The top banner + bottom tab bar are persistent across states. */
 function setState(s){
-  _state=s;
+  _state=s; _liveGen++; _liveFramed=false;  // invalidate any live-feed response still in flight; re-arm driver framing
   const pi=el('pvw-idle'), pl=el('pvw-live');
   if(pi)pi.classList.toggle('on',s==='idle');
   if(pl)pl.classList.toggle('on',s==='live');
@@ -568,7 +593,7 @@ function setState(s){
     if(idle)idle.style.display='none';
     if(live)live.style.display='';
     renderPills(); renderBar(); paintLiveSheet(_live);
-    if(_ready)drawLive(_live,true);
+    if(_ready){ drawLive(_live,true); _liveFramed=!!(_live&&_live.driver&&_live.driver.lat!=null); }
     if(_livePoll())startPoll();
   }else{
     if(live)live.style.display='none';
