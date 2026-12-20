@@ -2,6 +2,11 @@
   "name": "milez-booking-site-tests",
   "private": true,
   "description": "Unit/component tests for the static member app. Lives in tests/ so the site root stays dependency-free for Cloudflare Pages.",
-  "scripts": { "test": "vitest run" },
-  "devDependencies": { "jsdom": "^26.1.0", "vitest": "^3.2.4" }
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "vitest": "^5.1.2"
+  }
 }
