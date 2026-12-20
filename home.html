@@ -331,6 +331,7 @@ function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
 let _mapFailed=false;
 let _meWatch=null,_meCentered=false;  // continuous "you are here" tracking (armed-response foundation)
 let _barSig=null;  // last driver (phone|name) the Call|Message bar was drawn for — avoids per-poll re-render
+let _liveGen=0;    // bumped on every setState; an in-flight poll from an older generation is dropped
 window.gm_authFailure=function(){ mapFallback(); };
 /* the on-brand aerial sits permanently behind #map; on tile/auth failure we remove
    #map entirely (dropping Google's error overlay + off-screen SDK nodes) so the
@@ -461,7 +462,11 @@ function drawLive(d,fit){
 /* ---------- live feed ---------- */
 async function pollLive(tok){
   if(!tok){return;}
+  const gen=_liveGen;  // snapshot the generation this request belongs to
   try{const r=await fetch(TRACK+'?token='+encodeURIComponent(tok));const d=await r.json();
+    // Drop a stale response: if the trip left live (or state changed) while this fetch was in
+    // flight, applying it would flash the driver card / contact actions back onto an idle page.
+    if(gen!==_liveGen||_state!=='live')return;
     if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live);
       // Redraw the Call|Message bar only when the driver's phone/name actually changes — not on
       // every poll. The bar is first drawn (phone-less) at setState('live'); the first poll that
@@ -570,7 +575,7 @@ el('trip').addEventListener('click',e=>{ if(e.target.id==='trip')closeTrip(); })
    preview-only toggle (#pvw is removed for real members), so every pvw touch is
    null-guarded. The top banner + bottom tab bar are persistent across states. */
 function setState(s){
-  _state=s;
+  _state=s; _liveGen++;  // invalidate any live-feed response still in flight from the previous state
   const pi=el('pvw-idle'), pl=el('pvw-live');
   if(pi)pi.classList.toggle('on',s==='idle');
   if(pl)pl.classList.toggle('on',s==='live');
