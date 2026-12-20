@@ -289,6 +289,12 @@ function waCallMe(ref){return 'https://wa.me/'+WA_NUM+'?text='+encodeURIComponen
 // minted before concluding the link is codeless.
 const Q=new URLSearchParams(location.search);
 const H=new URLSearchParams((location.hash||'').replace(/^#/,''));
+// Section the member asked for when arriving from the home tab bar (profile.html#trips /
+// #statement / #account). Captured BEFORE the token-scrub below wipes the hash; opened
+// after render(). A bare word only — never the '#s=token' in-app-browser fragment.
+const SEC_INTENT=(()=>{ const h=(location.hash||'').replace(/^#/,'').trim();
+  if(!h||h.indexOf('=')>=0) return ''; const k=h.split('&')[0];
+  return k==='account'?'details':k; })();
 const S=Q.get('s')||Q.get('token')||Q.get('t')||H.get('s')||H.get('token')||'';
 // Home-screen app support: remember the newest token so the installed icon
 // works without a fresh link. A WhatsApp-link token lives 30 days; the token
@@ -524,6 +530,9 @@ async function load(){
   window._data=r;
   render(p,r.trips||[],r.places||[]);
   applyAvatar((p&&p.avatar_url)||null);
+  // Arrived from the home tab bar (#trips / #statement / #account)? Open that section
+  // now that it's rendered, so the member lands on it directly — no extra tap.
+  if(SEC_INTENT && document.getElementById('sec-'+SEC_INTENT)){ openSec(SEC_INTENT); }
 }
 function placesRows(list){
   if(!list||!list.length)return '<div class="hint" style="padding:6px 0 2px">No saved places yet — add your Home, Work or airport below.</div>';
