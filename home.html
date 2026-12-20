@@ -603,15 +603,34 @@ function renderNextRow(){
 /* ---------- primary button (live only — Call + Message driver) ---------- */
 function renderBar(){
   const P=el('barPrimary'); if(!P)return;
-  // Direct to the driver — there is no call-bridge/relay infrastructure, so the client
-  // must reach the driver's own number. Masking returns once that infra is built.
-  // Only show contact when the driver has a real number — there is NO call bridge, so a
-  // fallback to the Milez Ahead line would ring a number that can't connect. No number → no button.
-  const dv=(_live&&_live.driver)||{};
-  const nm=givenName(dv.name)||'driver';
-  const call=dv.phone?`<a class="primary" href="tel:${esc(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(nm)}</a>`:'';
-  const msg=dv.phone?`<a class="primary msg" href="${waDriver(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message ${esc(nm)}</a>`:'';
-  P.innerHTML = (call||msg) ? `<div class="barrow">${call}${msg}</div>` : '';
+  // A member on a live trip must ALWAYS have a way to reach their driver. The live
+  // tracking poll (_live) can lag or drop, so source the driver + contact_mode from
+  // the client-profile trip (_data) — which always carries them — and treat _live as
+  // enhancement only. Priority: direct number (if on file) → masked Milez Ahead relay
+  // (reachable driver, no personal number exposed) → nothing (office trip = the
+  // Talk to Control Centre row below is the path).
+  const live=(_live&&_live.driver)||{};
+  const t=_data?pickNext(_data.trips):null;
+  const td=(t&&t.driver)||{};
+  const phone=live.phone||td.phone||'';
+  const nm=givenName(live.name||td.name)||'driver';
+  const cm=(t&&t.contact_mode)||'';
+  const ref=(t&&t.ref)||'';
+  const callSvg='<svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>';
+  const msgSvg='<svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>';
+  let html='';
+  if(phone){
+    const call=`<a class="primary" href="tel:${esc(phone)}">${callSvg}Call ${esc(nm)}</a>`;
+    const msg=`<a class="primary msg" href="${waDriver(phone)}">${msgSvg}Message ${esc(nm)}</a>`;
+    html=`<div class="barrow">${call}${msg}</div>`;
+  } else if(cm!=='office'){
+    // No personal number on file, but the driver is reachable through the masked Milez
+    // Ahead relay (own-fleet in-app, or the N&A switchboard). The server routes it to the
+    // driver — no number is ever exposed. 'office' trips fall through to Control Centre.
+    const relay=WA+'?text='+encodeURIComponent('Re '+(ref||'my trip')+' — ');
+    html=`<div class="barrow"><a class="primary msg" href="${relay}">${msgSvg}Message ${esc(nm)}</a></div>`;
+  }
+  P.innerHTML=html;
 }
 
 /* ---------- live driver card (fills sheet top) ---------- */
@@ -663,17 +682,22 @@ function openNextTrip(){
     hasDriver(nx)?trRow(drvI,'Driver',nx.driver.name):'',
     n(nx.ref)?trRow(refI,'Reference',nx.ref):''
   ].join('');
-  // Call / Message the driver straight from the trip details — same actions as the
-  // live card, available as soon as a driver is assigned (JD, 20 Dec).
-  // Only when the driver has a real number — no call bridge exists, so there is no MA
-  // fallback to ring (it would go nowhere). No number → no contact buttons.
-  const dv=(hasDriver(nx)&&nx.driver&&nx.driver.phone)?nx.driver:null;
+  // Call / Message the driver straight from the trip details — same logic as the live
+  // card (JD, 20 Dec): direct number if on file, else the masked Milez Ahead relay for a
+  // reachable driver (no number exposed), else nothing for an 'office' trip.
+  const dvp=(hasDriver(nx)&&nx.driver&&nx.driver.phone)?nx.driver.phone:'';
+  const dnm=hasDriver(nx)?(givenName(nx.driver.name)||'driver'):'driver';
+  const dcm=nx.contact_mode||'';
+  const callSvg2='<svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>';
+  const msgSvg2='<svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>';
   let actions='';
-  if(dv){
-    const nm=givenName(dv.name)||'driver';
-    const callB=`<a class="primary" href="tel:${esc(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(nm)}</a>`;
-    const msgB=`<a class="primary msg" href="${waDriver(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message ${esc(nm)}</a>`;
+  if(dvp){
+    const callB=`<a class="primary" href="tel:${esc(dvp)}">${callSvg2}Call ${esc(dnm)}</a>`;
+    const msgB=`<a class="primary msg" href="${waDriver(dvp)}">${msgSvg2}Message ${esc(dnm)}</a>`;
     actions=`<div class="barrow" style="margin-top:16px">${callB}${msgB}</div>`;
+  } else if(hasDriver(nx)&&dcm&&dcm!=='office'){
+    const relay=WA+'?text='+encodeURIComponent('Re '+(nx.ref||'my trip')+' — ');
+    actions=`<div class="barrow" style="margin-top:16px"><a class="primary msg" href="${relay}">${msgSvg2}Message ${esc(dnm)}</a></div>`;
   }
   el('tripBody').innerHTML=`<div class="tr-h">Upcoming trip</div><div class="tr-title">${esc(destLabel(nx))}</div>${rows}${actions}`;
   el('trip').classList.add('on');
