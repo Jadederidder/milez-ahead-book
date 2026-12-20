@@ -5,16 +5,23 @@ Static site (hand-written HTML), **served by GitHub Pages** from `main` (CNAME
 additive, non-breaking, and verify the real rendered page before opening a PR.
 Never merge yourself (GitHub Pages auto-deploys `main` — JD merges).
 
-### Hosting caveat (GitHub Pages, not Cloudflare)
-Despite earlier notes, this is **GitHub Pages**, not Cloudflare Pages. That means:
-- The `_headers` file is **ignored** — GitHub Pages does not support custom
-  response headers, so the security headers and cache rules it declares are NOT
-  applied (a Cloudflare Pages / Cloudflare-proxy move is the intended long-term
-  fix — see memory `feedback_projecthelp_dns_off_afrihost`).
-- GitHub Pages forces `Cache-Control: max-age=600` on every file and it is not
-  configurable. Freshness is therefore handled in the **service worker**
-  (`sw.js` revalidates navigations with `cache:'no-cache'`; pages register it
-  with `updateViaCache:'none'`). Bump `VERSION` in `sw.js` on any shell change.
+### Hosting (GitHub Pages origin, behind Cloudflare proxy)
+Origin is **GitHub Pages** (`jadederidder.github.io`), but since 20 Dec 2026 the
+`book` record is **proxied through Cloudflare** (zone `milezahead.co.za`, account
+MilezAheadTTP). This fixes GitHub Pages' two limitations (forced
+`Cache-Control: max-age=600`, and the ignored `_headers` file):
+- **Freshness:** a Cloudflare response-header rule sets `Cache-Control: no-cache,
+  must-revalidate` on all code (`.html`, `/`, `.js`, `.css`, `.json`,
+  `.webmanifest`, incl. `sw.js`). Every tap revalidates → no stale deploys on any
+  device, no customer action. Images/fonts keep Cloudflare's default cache.
+  `sw.js` still self-revalidates (`cache:'no-cache'`, `updateViaCache:'none'`) as
+  belt-and-suspenders; still bump `VERSION` in `sw.js` on any shell change.
+- **Security headers:** a second Cloudflare rule applies the `_headers` audit set
+  (X-Content-Type-Options, X-Frame-Options: DENY, Referrer-Policy, CSP
+  `frame-ancestors 'none'; object-src 'none'; base-uri 'self'`). The `_headers`
+  file remains the source-of-truth spec; keep it and the Cloudflare rule in sync.
+- **Rollback:** set the `book` DNS record `proxied:false` (instant grey-cloud).
+Deploy is still push to `main` → GitHub Pages auto-deploys (~1-2 min). JD merges.
 
 ## Design System
 Always read `DESIGN.md` before any visual or UI decision. The design tokens

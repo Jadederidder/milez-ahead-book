@@ -330,6 +330,20 @@ function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
   (a.trip_date+(a.pickup_time||'')).localeCompare(b.trip_date+(b.pickup_time||'')))[0]||null; }
 function isToday(t){ if(!t)return false; const d=new Date(); const s=d.toISOString().slice(0,10); return t.trip_date===s; }
 function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
+// Show the live driver card only when the trip is genuinely active — never just
+// because a driver was pre-assigned hours ahead. Live when the trip is in
+// progress, or within LIVE_LEAD_MIN minutes before pickup (through ~3h after).
+// Outside that window the home shows the idle "Next trip" row instead.
+const LIVE_LEAD_MIN=120;
+function liveReady(t){
+  if(!hasDriver(t))return false;
+  if(t.status==='in_progress')return true;
+  if(!t.trip_date)return false;
+  const pt=new Date((t.trip_date)+'T'+((t.pickup_time||'23:59')).slice(0,5)+':00+02:00').getTime();
+  if(isNaN(pt))return false;
+  const now=Date.now();
+  return now>=pt-LIVE_LEAD_MIN*60000 && now<=pt+3*3600e3;
+}
 
 /* ---------- map (satellite default) ---------- */
 let _mapFailed=false;
@@ -646,7 +660,7 @@ async function boot(){
   const d=await call({action:'context'});
   if(d&&!d.error){ _data=d; paintTop();
     const nx=pickNext(d.trips);
-    if(nx&&hasDriver(nx)&&isToday(nx)){ setState('live'); }
+    if(liveReady(nx)){ setState('live'); }
     else { setState('idle'); }
   }
 }
