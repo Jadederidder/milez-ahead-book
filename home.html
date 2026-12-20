@@ -364,7 +364,7 @@ function initMap(){
   // on a genuine failure — gm_authFailure, the script onerror, or the no-SDK timeout.
   google.maps.event.addListenerOnce(_map,'tilesloaded',()=>{_tilesOk=true;});
   placeMe();
-  if(_state==='live')drawLive(_live,true);
+  if(_state==='live'){ drawLive(_live,true); _liveFramed=!!(_live&&_live.driver&&_live.driver.lat!=null); }  // record framing so a later poll can't refit over a pan
 }
 /* Premium "you are here" marker — the member's profile photo (or initials) in a
    gold-ringed circular head that matches the top-banner avatar, a gold tail pointing
