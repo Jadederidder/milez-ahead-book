@@ -356,6 +356,7 @@ function initMap(){
   if(!_ready)return;
   _map=new google.maps.Map(el('map'),{center:_me||SA_CENTER,zoom:_me?15:11,disableDefaultUI:true,gestureHandling:'greedy',
     clickableIcons:false,mapTypeId:'hybrid',tilt:0,backgroundColor:'transparent'});
+  if(_me)_meCentered=true;  // map was built centred on the member (fix arrived before the map) → a later fix must not re-centre over their pan
   _tilesOk=false;
   // NON-DESTRUCTIVE load. 'tilesloaded' is flaky on mobile / in-app webviews — it can
   // take far longer than a few seconds to fire even while tiles are actually painting.
