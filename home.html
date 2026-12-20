@@ -166,7 +166,7 @@
   .hq:active{transform:translateY(1px)}
   .hq svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
   /* permanent install affordance — dashed "optional extra" card; becomes a calm ✓ once installed */
-  .hs-install{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:8px;
+  .hs-install{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;
     border:1.5px dashed var(--mz-line);background:transparent;color:var(--mz-teal,#0F8E86);
     border-radius:12px;padding:10px 8px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
   .hs-install:active{transform:translateY(1px)}
@@ -178,6 +178,10 @@
     font:inherit;font-weight:700;font-size:12.5px;text-decoration:none;-webkit-tap-highlight-color:transparent}
   .talk:active{opacity:.6}
   .talk svg{width:15px;height:15px;stroke:var(--mz-teal);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  /* Idle: Talk sits beside the install bubble as a filling pill (matches .hq). */
+  .home-foot .talk{flex:1 1 auto;min-width:0;margin:0;padding:10px 8px;gap:6px;
+    border:1px solid var(--mz-line);border-radius:12px;background:var(--mz-ivory,#F6F2E9);
+    color:var(--mz-teal,#0F8E86);font-weight:800;font-size:13px;white-space:nowrap}
 
   /* ---------- shared persistent bottom tab bar (same component as profile.html) ---------- */
   .navbar{flex:none;position:relative;width:100%;height:calc(62px + env(safe-area-inset-bottom,0px));
@@ -219,7 +223,6 @@
   <!-- TOP BANNER -->
   <header class="topban">
     <div class="wm"><span class="g">MILEZ</span> AHEAD</div>
-    <div class="ava2" id="avaBtn" role="button" aria-label="Your account" onclick="goHub('account')"></div>
     <div class="greet2"><span id="greetName">Good day</span> <span class="ti" id="greetIcon">&#9728;</span></div>
   </header>
 
@@ -261,28 +264,31 @@
             <span class="ha-slot" id="homeCallSlot"></span>
             <span class="ha-slot" id="homeMsgSlot"></span>
           </div>
-          <!-- Install bubble: always present, full width below the contact row. -->
+          <!-- Install status + Talk to Control Centre, side by side to save a row.
+               Install hugs its label (left); Talk fills the rest (right). Talk
+               fires the WhatsApp 'speak to a person' handoff (classifyIntent ->
+               handleHumanText); "speak to" avoids the callback lane. -->
           <div class="home-foot" id="homeFoot">
             <button type="button" class="hs-install" id="homeInstall" onclick="homeInstallTap()">
               <svg viewBox="0 0 24 24" id="homeInstallIcon"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 21h16"/></svg>
               <span id="homeInstallLbl">Install App</span>
             </button>
+            <a class="talk" href="" aria-label="Talk to Control Centre">
+              <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+              <span>Talk to Control Centre</span>
+            </a>
           </div>
         </div>
 
-        <!-- LIVE: driver card + Call / Message -->
+        <!-- LIVE: driver card + Call / Message, then Talk to Control Centre. -->
         <div id="liveSheet" style="display:none">
           <div id="sheetTop"></div>
           <div id="barPrimary"></div>
+          <a class="talk talk--live" href="" aria-label="Talk to Control Centre">
+            <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+            <span>Talk to Control Centre</span>
+          </a>
         </div>
-
-        <!-- Always-on: reach a human. Fires the WhatsApp 'speak to a person'
-             handoff (classifyIntent -> handleHumanText pauses the bot + badges
-             the thread for a human). "speak to" avoids the callback lane. -->
-        <a class="talk" id="talkPerson" href="" aria-label="Talk to Control Centre">
-          <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
-          <span>Talk to Control Centre</span>
-        </a>
       </div>
     </div>
   </div>
@@ -798,8 +804,8 @@ function idleLift(){
 // 'human' intent (bot pauses, thread badged for a human); no 'call' words, which
 // would route to the callback/SMS lane instead.
 function wireTalkPerson(){
-  const a=el('talkPerson'); if(!a)return;
-  a.setAttribute('href', WA+'?text='+encodeURIComponent("I'd like to speak to a person"));
+  const href=WA+'?text='+encodeURIComponent("I'd like to speak to a person");
+  document.querySelectorAll('a.talk').forEach(function(a){ a.setAttribute('href', href); });
 }
 document.addEventListener('DOMContentLoaded',function(){ syncHomeInstall(); renderHomeContact(); wireTalkPerson(); });
 
