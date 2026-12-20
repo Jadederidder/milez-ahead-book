@@ -1083,7 +1083,7 @@ function render(p,trips,places){
     </div>
 
     <nav class="navbar">
-      <button type="button" id="nav-home" class="nbtn act" aria-current="page" onclick="closeSec()">${IC.home}Home</button>
+      <a id="nav-home" class="nbtn" href="home.html?s=${encodeURIComponent(TOKEN)}">${IC.home}Home</a>
       <button type="button" id="nav-trips" class="nbtn" onclick="openSec('trips')">${IC.case}Trips</button>
       <a class="nbook" href="book.html?s=${encodeURIComponent(TOKEN)}" aria-label="Book a trip">${IC.book}</a>
       <button type="button" id="nav-statement" class="nbtn" onclick="openSec('statement')">${IC.doc}Statement</button>
@@ -1096,7 +1096,10 @@ function toggleSec(k){const el=document.getElementById('sec-'+k);if(el)el.style.
 // (nothing open) lights Home. A section with no tab (e.g. places, opened from a
 // tile) lights none, which is honest — the user isn't on a tab-bar destination.
 function setNav(view){
-  const map={home:'nav-home',trips:'nav-trips',statement:'nav-statement',details:'nav-account'};
+  // 'home' is intentionally NOT mapped: the Home tab now links out to the map
+  // page (home.html), so no profile view is ever "Home" — setNav('home') clears
+  // all tabs and lights none, which is the honest state for a sub-view here.
+  const map={trips:'nav-trips',statement:'nav-statement',details:'nav-account'};
   document.querySelectorAll('.navbar .nbtn').forEach(b=>{b.classList.remove('act');b.removeAttribute('aria-current');});
   const el=map[view]&&document.getElementById(map[view]);
   if(el){el.classList.add('act');el.setAttribute('aria-current','page');}
