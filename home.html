@@ -7,6 +7,10 @@
 <title>Milez Ahead — Home</title>
 <link rel="icon" href="milez-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- iOS install: Milez icon on the home screen + standalone chrome (matches profile/track) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Milez">
+<link rel="apple-touch-icon" href="milez-icon-192.png">
 <link rel="stylesheet" href="member-tokens.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -656,6 +660,38 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+</script>
+<!-- Canonical "Save the app" banner (Android native prompt / iOS Add-to-Home-Screen /
+     WhatsApp→open-in-browser), shared with profile + track. The hero is the page members
+     land on and the one we showcase, so the install prompt belongs here too. -->
+<script src="member-install.js" defer></script>
+<script>
+/* Hero-only placement for the shared install banner. On profile/track the banner
+   floats at the bottom with nothing below it, but the hero has the "Where to?" /
+   live bottom sheet there — so without this the banner lands ON the sheet and
+   covers the Next-trip row. Anchor it just ABOVE whichever sheet is showing, and
+   keep it anchored as the sheet changes height (idle↔live, and the future
+   collapsible sheet). Pure placement — the banner's own logic is untouched. */
+(function(){
+  function sheetTop(){
+    const live=document.getElementById('liveSheet');
+    const idle=document.getElementById('idleSheet');
+    const s=(live&&live.offsetParent!==null)?live:(idle&&idle.offsetParent!==null?idle:null);
+    const wrap=(s&&s.closest('.sheet'))||document.querySelector('.sheet');
+    return wrap?wrap.getBoundingClientRect().top:null;
+  }
+  function place(){
+    const bar=document.getElementById('mzInstall'); if(!bar)return;
+    const t=sheetTop();
+    if(t==null){ bar.style.removeProperty('bottom'); return; }
+    bar.style.bottom=Math.round(window.innerHeight - t + 12)+'px';  // 12px clear above the sheet
+  }
+  const mo=new MutationObserver(()=>{ if(document.getElementById('mzInstall')) place(); });
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+  addEventListener('resize',place);
+  const sw=document.querySelector('.sheet'); if(sw&&window.ResizeObserver){ new ResizeObserver(place).observe(sw); }
+  document.addEventListener('DOMContentLoaded',place);
+})();
 </script>
 </body>
 </html>
