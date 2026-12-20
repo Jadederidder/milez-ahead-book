@@ -471,7 +471,10 @@ loadMaps();tick();_timer=setInterval(tick,12000);
 // registering it can never break this page. See sw.js for the brick-safe design.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/sw.js').catch(function (e) {
+    // updateViaCache:'none' — fetch sw.js fresh on every update check instead of
+    // from GitHub Pages' 10-min HTTP cache, so a new worker version reaches the
+    // member on their next visit, not up to 10 minutes later.
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(function (e) {
       console.warn('[pwa] service worker registration failed', e && e.message);
     });
   });

@@ -9,7 +9,11 @@
  * BRICK-SAFE BY DESIGN — a bad service worker is one of the few things that can
  * permanently break a returning visitor to a live site, so every rule here is
  * chosen so that can't happen:
- *   • Navigations (HTML) are ALWAYS network-first — a fresh Cloudflare deploy
+ *   • Navigations (HTML) are ALWAYS network-first AND revalidated (fetch with
+ *     cache:'no-cache'). The host is GitHub Pages, which forces max-age=600 on
+ *     every file and ignores _headers — so a plain fetch() would hand back the
+ *     browser's up-to-10-min-stale HTML and a fresh deploy would not reach a
+ *     returning member for 10 minutes. Revalidating defeats that: a fresh deploy
  *     always wins when online; the cache is only ever an offline fallback. So a
  *     stale page can never be pinned.
  *   • We ONLY touch same-origin GETs. Cross-origin calls (Supabase edge
@@ -29,7 +33,7 @@
  * ──────────────────────────────────────────────────────────────────────── */
 
 // Bump this string on any change to force a clean cache swap on next load.
-const VERSION = 'mz-sw-v2-20261219';
+const VERSION = 'mz-sw-v3-20261220';
 const PRECACHE = `mz-precache-${VERSION}`;
 const RUNTIME = `mz-runtime-${VERSION}`;
 
@@ -53,7 +57,14 @@ self.addEventListener('install', (event) => {
   if (KILL) return; // a kill build precaches nothing
   event.waitUntil((async () => {
     const cache = await caches.open(PRECACHE);
-    await Promise.all(CORE.map((url) => cache.add(url).catch(() => {})));
+    // Seed the shell past GitHub Pages' forced 10-min cache (cache:'no-cache'),
+    // so a fresh deploy's precache is never filled with a stale copy.
+    await Promise.all(CORE.map(async (url) => {
+      try {
+        const res = await fetch(url, { cache: 'no-cache' });
+        if (res && res.ok) await cache.put(url, res);
+      } catch { /* one missing asset can never fail the install */ }
+    }));
     await self.skipWaiting();
   })());
 });
@@ -88,9 +99,16 @@ self.addEventListener('fetch', (event) => {
   // ── Navigations (HTML pages): network-first → cached shell → offline page ──
   if (req.mode === 'navigate') {
     event.respondWith((async () => {
-      const pathReq = new Request(url.origin + url.pathname); // token-free key
+      const pathStr = url.origin + url.pathname;  // token-free (privacy + cache key)
+      const pathReq = new Request(pathStr);
       try {
-        const net = await fetch(req);
+        // Fetch the token-free path with cache:'no-cache': this revalidates with the
+        // server (If-None-Match) instead of honouring GitHub Pages' max-age=600, so a
+        // returning member always gets the freshly deployed HTML (never a 10-min-stale
+        // shell), and the tracking token is never sent to the static host. Fetching a
+        // URL string — not the navigate Request — also avoids the "can't construct a
+        // Request with mode 'navigate'" throw that fetch(req, {init}) would hit.
+        const net = await fetch(pathStr, { cache: 'no-cache' });
         if (net && net.ok && net.type === 'basic') {
           const cache = await caches.open(PRECACHE);
           cache.put(pathReq, net.clone()).catch(() => {});
@@ -110,7 +128,9 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(RUNTIME);
     const hit = await cache.match(req);
-    const net = fetch(req)
+    // Revalidate past GitHub Pages' max-age=600 so a redeployed CSS/icon refreshes
+    // on the next load instead of lagging up to 10 minutes behind a deploy.
+    const net = fetch(req, { cache: 'no-cache' })
       .then((res) => { if (res && res.ok) cache.put(req, res.clone()).catch(() => {}); return res; })
       .catch(() => null);
     return hit || (await net) || Response.error();
