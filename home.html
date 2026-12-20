@@ -635,15 +635,27 @@ function renderBar(){
 
 /* ---------- live driver card (fills sheet top) ---------- */
 function paintLiveSheet(d){
-  d=d||_live; if(!d){return;}
-  const dv=d.driver||{};
+  d=d||_live;
+  // The member must always see WHO their driver is (+ contact), even when the live GPS
+  // poll (_live) hasn't delivered yet or dropped. Fall back to the client-profile trip,
+  // which always carries the assigned driver; _live only adds the live map position.
+  let dv=(d&&d.driver)||null;
+  const status=(d&&d.status)||'';
+  if(!dv||!dv.name){
+    const t=_data?pickNext(_data.trips):null, td=t&&t.driver;
+    if(td){ dv={ name:td.name, phone:td.phone, photo:td.photo_url||td.photo,
+      reg:(t.vehicle&&t.vehicle.registration)||null,
+      vehicle:t.vehicle?[t.vehicle.make,t.vehicle.model].filter(Boolean).join(' '):null,
+      rating:(td.rating&&td.rating.avg)||null, ratingCount:(td.rating&&td.rating.count)||0 }; }
+  }
+  const st=el('sheetTop'); if(!st)return;
+  if(!dv||!dv.name){ st.innerHTML=''; return; }
   const av=dv.photo?`<img src="${esc(dv.photo)}" alt="" onerror="this.outerHTML='${esc(initials(dv.name))}'">`:esc(initials(dv.name)||'D');
   const veh=[dv.vehicle].filter(Boolean).join(' ');
   const rate=dv.rating?`<div class="drv-rate"><span class="stars">${'★'.repeat(Math.round(dv.rating))}${'☆'.repeat(5-Math.round(dv.rating))}</span> ${dv.rating.toFixed(1)}${dv.ratingCount?` · ${dv.ratingCount} trips`:''}</div>`
     :`<div class="drv-rate" style="color:var(--mz-teal);font-weight:700">✓ Verified Milez driver</div>`;
-  const st=el('sheetTop'); if(!st)return;
   st.innerHTML = `<div class="sheet-top">
-    <div class="drv-eyebrow">${esc(d.status||(dv.name?givenName(dv.name)+' is on the way to you':'Your driver is on the way'))}</div>
+    <div class="drv-eyebrow">${esc(status||(dv.name?givenName(dv.name)+' is on the way to you':'Your driver is on the way'))}</div>
     <div class="drv">
       <div class="drv-av">${av}</div>
       <div style="min-width:0">
