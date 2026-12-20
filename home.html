@@ -287,16 +287,12 @@ const TRACK='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
 const WA='https://wa.me/27799722798';
 const CALL='+27799722798';
-// Masked driver contact — routes through Milez Ahead, NEVER the driver's personal
-// number (which this app must not expose to clients, nor the client's to the driver).
-// Interim until the full build lands (in-app relay writing to trip_messages + driver
-// push, and the Twilio masked-voice bridge): Message → MA WhatsApp, trip-tagged, so the
-// controller relays to the driver in-app; Call → the MA concierge line.
-function maDriverMsg(t){
-  const ref=(t&&t.ref)?(' ('+t.ref+')'):'';
-  const txt='Hi Milez Ahead — please pass a message to my driver for my upcoming trip'+ref+': ';
-  return WA+'?text='+encodeURIComponent(txt);
-}
+// Driver contact is DIRECT to the driver (Call + Message), because Milez Ahead has no
+// call-bridge/relay infrastructure to connect a client to a driver. A client who calls
+// the MA line can't be patched through, so they must reach the driver's own number.
+// Masking returns once the relay (in-app message) + Twilio voice bridge are built.
+// wa.me link to a driver's own WhatsApp — digits only, SA leading 0 → 27.
+const waDriver=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='27'+d.slice(1);return'https://wa.me/'+d;};
 const SA_CENTER={lat:-26.14,lng:28.04};
 const Q=new URLSearchParams(location.search);
 const H=new URLSearchParams((location.hash||'').replace(/^#/,''));
@@ -571,10 +567,13 @@ function renderNextRow(){
 /* ---------- primary button (live only — Call + Message driver) ---------- */
 function renderBar(){
   const P=el('barPrimary'); if(!P)return;
-  // Masked: both route through Milez Ahead, never the driver's personal number.
-  const call=`<a class="primary" href="tel:${CALL}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call Milez Ahead</a>`;
-  const msg=`<a class="primary msg" href="${maDriverMsg(_live)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message driver</a>`;
-  P.innerHTML = `<div class="barrow">${call}${msg}</div>`;
+  // Direct to the driver — there is no call-bridge/relay infrastructure, so the client
+  // must reach the driver's own number. Masking returns once that infra is built.
+  const dv=(_live&&_live.driver)||{};
+  const nm=givenName(dv.name)||'driver';
+  const call=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(dv.phone?nm:'Milez Ahead')}</a>`;
+  const msg=dv.phone?`<a class="primary msg" href="${waDriver(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message ${esc(nm)}</a>`:'';
+  P.innerHTML = msg ? `<div class="barrow">${call}${msg}</div>` : call;
 }
 
 /* ---------- live driver card (fills sheet top) ---------- */
@@ -631,9 +630,11 @@ function openNextTrip(){
   const dv=hasDriver(nx)?nx.driver:null;
   let actions='';
   if(dv){
-    // Masked: both route through Milez Ahead, never the driver's personal number.
-    const callB=`<a class="primary" href="tel:${CALL}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call Milez Ahead</a>`;
-    const msgB=`<a class="primary msg" href="${maDriverMsg(nx)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message driver</a>`;
+    // Direct to the driver — no call-bridge/relay infra, so the client reaches the
+    // driver's own number. Masking returns once that infra is built.
+    const nm=givenName(dv.name)||'driver';
+    const callB=`<a class="primary" href="tel:${esc(dv.phone||CALL)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call ${esc(dv.phone?nm:'Milez Ahead')}</a>`;
+    const msgB=dv.phone?`<a class="primary msg" href="${waDriver(dv.phone)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message ${esc(nm)}</a>`:'';
     actions=`<div class="barrow" style="margin-top:16px">${callB}${msgB}</div>`;
   }
   el('tripBody').innerHTML=`<div class="tr-h">Upcoming trip</div><div class="tr-title">${esc(destLabel(nx))}</div>${rows}${actions}`;
