@@ -1083,7 +1083,7 @@ function render(p,trips,places){
     </div>
 
     <nav class="navbar">
-      <button type="button" id="nav-home" class="nbtn act" aria-current="page" onclick="closeSec()">${IC.home}Home</button>
+      <a id="nav-home" class="nbtn act" aria-current="page" href="home.html?s=${encodeURIComponent(TOKEN)}">${IC.home}Home</a>
       <button type="button" id="nav-trips" class="nbtn" onclick="openSec('trips')">${IC.case}Trips</button>
       <a class="nbook" href="book.html?s=${encodeURIComponent(TOKEN)}" aria-label="Book a trip">${IC.book}</a>
       <button type="button" id="nav-statement" class="nbtn" onclick="openSec('statement')">${IC.doc}Statement</button>

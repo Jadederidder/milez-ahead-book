@@ -329,6 +329,7 @@ function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
 
 /* ---------- map (satellite default) ---------- */
 let _mapFailed=false;
+let _meWatch=null,_meCentered=false;  // continuous "you are here" tracking (armed-response foundation)
 window.gm_authFailure=function(){ mapFallback(); };
 /* the on-brand aerial sits permanently behind #map; on tile/auth failure we remove
    #map entirely (dropping Google's error overlay + off-screen SDK nodes) so the
@@ -396,8 +397,15 @@ function placeMe(){ if(!_map||!_me||_mapFailed)return;
 }
 function locate(){
   if(!navigator.geolocation)return;
-  navigator.geolocation.getCurrentPosition(p=>{_me={lat:p.coords.latitude,lng:p.coords.longitude};
-    if(_map&&_state!=='live'){_map.setCenter(_me);_map.setZoom(15);} placeMe();},()=>{},{enableHighAccuracy:true,timeout:7000});
+  const onPos=p=>{ _me={lat:p.coords.latitude,lng:p.coords.longitude};
+    // Centre on the FIRST real fix (idle only — never yank the map mid-trip). After that,
+    // updates just move the pin so the member can still pan; the Recenter FAB re-centres.
+    if(_map&&_state!=='live'&&!_meCentered){ _map.setCenter(_me); _map.setZoom(15); _meCentered=true; }
+    placeMe(); };
+  // One fast fix drops the pin immediately; a continuous watch then keeps "you are here"
+  // live for as long as the app is open — the foundation for the armed-response benefit.
+  navigator.geolocation.getCurrentPosition(onPos,()=>{},{enableHighAccuracy:true,timeout:7000,maximumAge:15000});
+  if(_meWatch==null) _meWatch=navigator.geolocation.watchPosition(onPos,()=>{},{enableHighAccuracy:true,timeout:20000,maximumAge:10000});
 }
 function recenter(){ if(!_map||_mapFailed)return;
   if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){_map.panTo({lat:_live.driver.lat,lng:_live.driver.lng});_map.setZoom(14);}
@@ -440,8 +448,9 @@ function drawLive(d,fit){
       if(!_ds)_ds=new google.maps.DirectionsService();
       _ds.route({origin:pos,destination:dest,travelMode:'DRIVING'},(res,s)=>{ if(s==='OK'&&res.routes[0])setRoute(res.routes[0].overview_path); });
     }
-    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); _map.fitBounds(b,{top:60,bottom:240,left:50,right:50}); }
+    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); if(_me)b.extend(_me); _map.fitBounds(b,{top:60,bottom:240,left:50,right:50}); }
   } else if(dest&&fit){ _map.panTo(dest); _map.setZoom(14); }
+  placeMe();  // keep the member's own "you are here" pin on the map during the trip too
 }
 
 /* ---------- live feed ---------- */
