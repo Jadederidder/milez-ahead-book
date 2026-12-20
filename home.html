@@ -330,6 +330,7 @@ function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
 /* ---------- map (satellite default) ---------- */
 let _mapFailed=false;
 let _meWatch=null,_meCentered=false;  // continuous "you are here" tracking (armed-response foundation)
+let _barSig=null;  // last driver (phone|name) the Call|Message bar was drawn for — avoids per-poll re-render
 window.gm_authFailure=function(){ mapFallback(); };
 /* the on-brand aerial sits permanently behind #map; on tile/auth failure we remove
    #map entirely (dropping Google's error overlay + off-screen SDK nodes) so the
@@ -461,10 +462,14 @@ function drawLive(d,fit){
 async function pollLive(tok){
   if(!tok){return;}
   try{const r=await fetch(TRACK+'?token='+encodeURIComponent(tok));const d=await r.json();
-    if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live); renderBar();} }catch(_){ }
-    // renderBar() must re-run here: the bar is first drawn at setState('live') BEFORE the feed
-    // delivers the driver's phone, so without this the Message button never appears and Call
-    // stays on the generic fallback. Re-drawing each poll gives Call <name> + Message once known.
+    if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live);
+      // Redraw the Call|Message bar only when the driver's phone/name actually changes — not on
+      // every poll. The bar is first drawn (phone-less) at setState('live'); the first poll that
+      // carries the phone adds Message + the name, and after that we leave the live DOM alone so a
+      // 12s poll can't flicker the buttons or steal keyboard focus mid-press.
+      const dv=_live.driver||{}, sig=(dv.phone||'')+'|'+(dv.name||'');
+      if(sig!==_barSig){ _barSig=sig; renderBar(); }
+    } }catch(_){ }
 }
 function normLive(d){
   const dv=d.driver||{};
