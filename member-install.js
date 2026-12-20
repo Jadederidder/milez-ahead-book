@@ -24,8 +24,14 @@
   var isIOS = /iphone|ipad|ipod/i.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS
   var isAndroid = /android/i.test(ua);
-  // An in-app browser can't install a PWA — the member must hop to Chrome/Safari.
-  var inApp = /(WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/|GSA\/)/i.test(ua);
+  // WhatsApp's newer in-app browser DROPS the "WhatsApp" token from its UA, so name
+  // matching alone misses it (the member then gets the wrong "tap ⋮ → Add to Home
+  // screen" guidance, which only works in real Chrome). Detect the Android WebView
+  // markers it DOES carry: the "; wv)" platform token and the "Version/x Chrome/"
+  // pair that WebViews emit but Chrome/Samsung Internet do not.
+  var isAndroidWebView = isAndroid && (/;\s*wv\)/i.test(ua) || /\sVersion\/[\d.]+\s+Chrome\//i.test(ua));
+  // An in-app browser / WebView can't install a PWA — the member must hop to Chrome/Safari.
+  var inApp = /(WhatsApp|Instagram|FBAN|FBAV|FB_IAB|Messenger|Line\/|GSA\/)/i.test(ua) || isAndroidWebView;
 
   var deferredPrompt = null;
 
