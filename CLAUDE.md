@@ -17,9 +17,13 @@ MilezAheadTTP). This fixes GitHub Pages' two limitations (forced
   `sw.js` still self-revalidates (`cache:'no-cache'`, `updateViaCache:'none'`) as
   belt-and-suspenders; still bump `VERSION` in `sw.js` on any shell change.
 - **Security headers:** a second Cloudflare rule applies the `_headers` audit set
-  (X-Content-Type-Options, X-Frame-Options: DENY, Referrer-Policy, CSP
-  `frame-ancestors 'none'; object-src 'none'; base-uri 'self'`). The `_headers`
-  file remains the source-of-truth spec; keep it and the Cloudflare rule in sync.
+  (X-Content-Type-Options: nosniff, Referrer-Policy, object-src 'none',
+  base-uri 'self') — but with **X-Frame-Options: SAMEORIGIN** and CSP
+  **`frame-ancestors 'self'`**, NOT the `DENY`/`'none'` the `_headers` file
+  declares. home.html self-frames track.html for the live map, so DENY/'none'
+  blocks the map (ERR_BLOCKED_BY_RESPONSE). The `_headers` file is stale on this
+  point; the Cloudflare rule is the live truth. If you ever tighten to DENY,
+  the embedded map breaks.
 - **Rollback:** set the `book` DNS record `proxied:false` (instant grey-cloud).
 Deploy is still push to `main` → GitHub Pages auto-deploys (~1-2 min). JD merges.
 
