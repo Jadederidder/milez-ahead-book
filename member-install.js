@@ -39,7 +39,7 @@
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferredPrompt = e;
-    if (!dismissedRecently()) show('button');
+    if (!window.MZ_NO_AUTOBANNER && !dismissedRecently()) show('button');
   });
 
   window.addEventListener('appinstalled', dismiss);
@@ -194,6 +194,7 @@
 
   // ── Auto banner (best-effort, non-nagging) ─────────────────────────────────
   if (isStandalone()) return;          // already installed — API stays live, no banner
+  if (window.MZ_NO_AUTOBANNER) return; // host page owns its own install affordance (home card)
   if (dismissedRecently()) return;     // respect a recent dismissal for the AUTO banner
 
   if (isIOS) {
