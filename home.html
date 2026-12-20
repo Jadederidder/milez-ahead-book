@@ -172,6 +172,11 @@
   .hs-install svg{width:15px;height:15px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
   .hs-install.is-done{background:transparent;color:var(--mz-muted);cursor:default;border-color:transparent;border-style:solid}
   .hs-install.is-done svg{stroke:var(--mz-teal)}
+  .talk{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:12px;
+    padding-top:12px;border-top:1px solid var(--mz-line);color:var(--mz-muted);
+    font:inherit;font-weight:700;font-size:12.5px;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  .talk:active{opacity:.6}
+  .talk svg{width:15px;height:15px;stroke:var(--mz-teal);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
   /* ---------- shared persistent bottom tab bar (same component as profile.html) ---------- */
   .navbar{flex:none;position:relative;width:100%;height:calc(62px + env(safe-area-inset-bottom,0px));
@@ -265,6 +270,14 @@
           <div id="sheetTop"></div>
           <div id="barPrimary"></div>
         </div>
+
+        <!-- Always-on: reach a human. Fires the WhatsApp 'speak to a person'
+             handoff (classifyIntent -> handleHumanText pauses the bot + badges
+             the thread for a human). "speak to" avoids the callback lane. -->
+        <a class="talk" id="talkPerson" href="" aria-label="Talk to a person">
+          <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          <span>Talk to a person</span>
+        </a>
       </div>
     </div>
   </div>
@@ -774,7 +787,14 @@ function idleLift(){
   const sh=el('sheet'); if(!sh)return;
   _map.panBy(0, Math.round(Math.min(sh.offsetHeight*0.55+20, 240)));
 }
-document.addEventListener('DOMContentLoaded',function(){ syncHomeInstall(); renderHomeContact(); });
+// "Talk to a person" -> WhatsApp human-handoff. "speak to a person" fires the
+// 'human' intent (bot pauses, thread badged for a human); no 'call' words, which
+// would route to the callback/SMS lane instead.
+function wireTalkPerson(){
+  const a=el('talkPerson'); if(!a)return;
+  a.setAttribute('href', WA+'?text='+encodeURIComponent("I'd like to speak to a person"));
+}
+document.addEventListener('DOMContentLoaded',function(){ syncHomeInstall(); renderHomeContact(); wireTalkPerson(); });
 
 // PWA service worker — brick-safe, network-first for navigations (see sw.js).
 if ('serviceWorker' in navigator) {
