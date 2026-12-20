@@ -398,9 +398,13 @@ function placeMe(){ if(!_map||!_me||_mapFailed)return;
 function locate(){
   if(!navigator.geolocation)return;
   const onPos=p=>{ _me={lat:p.coords.latitude,lng:p.coords.longitude};
-    // Centre on the FIRST real fix (idle only — never yank the map mid-trip). After that,
-    // updates just move the pin so the member can still pan; the Recenter FAB re-centres.
-    if(_map&&_state!=='live'&&!_meCentered){ _map.setCenter(_me); _map.setZoom(15); _meCentered=true; }
+    // Show the member's real location automatically on the FIRST fix — in EVERY state, no
+    // Home tap needed. In a live trip with a driver already sharing GPS, refit so the member
+    // AND the driver are both framed; otherwise centre on the member. Later fixes only move
+    // the pin (no re-yank) so the member can still pan; the Recenter FAB re-centres.
+    if(_map&&!_meCentered){ _meCentered=true;
+      if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){ drawLive(_live,true); }
+      else { _map.setCenter(_me); _map.setZoom(15); } }
     placeMe(); };
   // One fast fix drops the pin immediately; a continuous watch then keeps "you are here"
   // live for as long as the app is open — the foundation for the armed-response benefit.
@@ -457,7 +461,10 @@ function drawLive(d,fit){
 async function pollLive(tok){
   if(!tok){return;}
   try{const r=await fetch(TRACK+'?token='+encodeURIComponent(tok));const d=await r.json();
-    if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live);} }catch(_){ }
+    if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live); renderBar();} }catch(_){ }
+    // renderBar() must re-run here: the bar is first drawn at setState('live') BEFORE the feed
+    // delivers the driver's phone, so without this the Message button never appears and Call
+    // stays on the generic fallback. Re-drawing each poll gives Call <name> + Message once known.
 }
 function normLive(d){
   const dv=d.driver||{};
