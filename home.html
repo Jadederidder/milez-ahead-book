@@ -332,6 +332,7 @@ let _mapFailed=false;
 let _meWatch=null,_meCentered=false;  // continuous "you are here" tracking (armed-response foundation)
 let _barSig=null;  // last driver (phone|name) the Call|Message bar was drawn for — avoids per-poll re-render
 let _liveGen=0;    // bumped on every setState; an in-flight poll from an older generation is dropped
+let _liveFramed=false;  // true once a live trip has framed the driver; stops later polls re-fitting
 window.gm_authFailure=function(){ mapFallback(); };
 /* the on-brand aerial sits permanently behind #map; on tile/auth failure we remove
    #map entirely (dropping Google's error overlay + off-screen SDK nodes) so the
@@ -405,7 +406,7 @@ function locate(){
     // AND the driver are both framed; otherwise centre on the member. Later fixes only move
     // the pin (no re-yank) so the member can still pan; the Recenter FAB re-centres.
     if(_map&&!_meCentered){ _meCentered=true;
-      if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){ drawLive(_live,true); }
+      if(_state==='live'&&_live&&_live.driver&&_live.driver.lat!=null){ drawLive(_live,true); _liveFramed=true; }
       else { _map.setCenter(_me); _map.setZoom(15); } }
     placeMe(); };
   // One fast fix drops the pin immediately; a continuous watch then keeps "you are here"
@@ -467,7 +468,13 @@ async function pollLive(tok){
     // Drop a stale response: if the trip left live (or state changed) while this fetch was in
     // flight, applying it would flash the driver card / contact actions back onto an idle page.
     if(gen!==_liveGen||_state!=='live')return;
-    if(d&&!d.error){_live=normLive(d); drawLive(_live,false); paintLiveSheet(_live);
+    if(d&&!d.error){_live=normLive(d);
+      // Frame member + driver the first time driver coordinates arrive (e.g. member's GPS
+      // landed before the driver's), so the driver can't open off-screen. Once framed, later
+      // polls never re-fit — the member keeps whatever pan/zoom they've set.
+      const _dl=_live.driver||{}, _fit=!_liveFramed&&_dl.lat!=null;
+      drawLive(_live,_fit); if(_fit)_liveFramed=true;
+      paintLiveSheet(_live);
       // Redraw the Call|Message bar only when the driver's phone/name actually changes — not on
       // every poll. The bar is first drawn (phone-less) at setState('live'); the first poll that
       // carries the phone adds Message + the name, and after that we leave the live DOM alone so a
@@ -575,7 +582,7 @@ el('trip').addEventListener('click',e=>{ if(e.target.id==='trip')closeTrip(); })
    preview-only toggle (#pvw is removed for real members), so every pvw touch is
    null-guarded. The top banner + bottom tab bar are persistent across states. */
 function setState(s){
-  _state=s; _liveGen++;  // invalidate any live-feed response still in flight from the previous state
+  _state=s; _liveGen++; _liveFramed=false;  // invalidate any live-feed response still in flight; re-arm driver framing
   const pi=el('pvw-idle'), pl=el('pvw-live');
   if(pi)pi.classList.toggle('on',s==='idle');
   if(pl)pl.classList.toggle('on',s==='live');
@@ -585,7 +592,7 @@ function setState(s){
     if(idle)idle.style.display='none';
     if(live)live.style.display='';
     renderPills(); renderBar(); paintLiveSheet(_live);
-    if(_ready)drawLive(_live,true);
+    if(_ready){ drawLive(_live,true); _liveFramed=!!(_live&&_live.driver&&_live.driver.lat!=null); }
     if(_livePoll())startPoll();
   }else{
     if(live)live.style.display='none';
