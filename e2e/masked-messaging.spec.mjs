@@ -5,11 +5,21 @@ const DRIVER_WA = 'https://wa.me/27821234567'
 const RELAY = 'https://wa.me/27799722798'
 const REF = 'DRV-20261229-MASK'
 
-const today = () => new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10)
+// Home drops a trip more than 3 hours after pickup, even when status is in_progress.
+// Pin pickup to the current SAST clock so the live card is independent of when CI runs.
+const sastNow = () => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Johannesburg', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(new Date())
+  const get = (type) => (parts.find((p) => p.type === type) || {}).value
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}:00` }
+}
+const today = () => sastNow().date
 
 const liveTrip = (over = {}) => ({
   id: 't-live', ref: REF, status: 'in_progress', service_type: 'airport',
-  trip_date: today(), pickup_time: '10:00:00',
+  trip_date: today(), pickup_time: sastNow().time,
   pickup_address: "24 St John's Wood Cres, Claremont",
   dropoff_address: 'Cape Town International Airport (CPT)',
   airport_code: 'CPT', direction: 'departure',

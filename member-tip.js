@@ -113,6 +113,13 @@
     } catch (e) { return null; }
   }
 
+  /** Reuse a saved Paystack URL only when it was opened for this same amount. */
+  function savedCheckoutUrl(local, amount) {
+    if (!local || !local.checkoutUrl) return '';
+    if (money(local.amount) !== money(amount)) return '';
+    return String(local.checkoutUrl);
+  }
+
   function saveLocal(token, patch, store) {
     store = store || (typeof localStorage !== 'undefined' ? localStorage : null);
     if (!store || !token) return null;
@@ -141,6 +148,7 @@
     chromeIntent: chromeIntent,
     loadLocal: loadLocal,
     saveLocal: saveLocal,
+    savedCheckoutUrl: savedCheckoutUrl,
     money: money,
   };
 });

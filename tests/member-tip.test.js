@@ -31,6 +31,12 @@ describe('MemberTip — backend contract', () => {
     expect(MT.isTipReturn('t=trk_1&kind=tip')).toBe(true)
     expect(MT.isTipReturn('t=trk_1')).toBe(false)
   })
+  it('reuses a saved checkout URL only when the amount matches', () => {
+    const local = { amount: 200, checkoutUrl: 'https://checkout.paystack.com/abc' }
+    expect(MT.savedCheckoutUrl(local, 200)).toBe('https://checkout.paystack.com/abc')
+    expect(MT.savedCheckoutUrl(local, 100)).toBe('')
+    expect(MT.savedCheckoutUrl({ amount: 200 }, 200)).toBe('')
+  })
   it('detects WhatsApp Android and builds a Chrome intent with an https fallback', () => {
     expect(MT.isWhatsAppAndroid('Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 WhatsApp/2.24')).toBe(true)
     expect(MT.isWhatsAppAndroid('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36')).toBe(false)

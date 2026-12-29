@@ -522,10 +522,17 @@ function showCheckoutHop(url){
   const chrome=MT?MT.chromeIntent(url):url;
   card.innerHTML='<div class="lbl">Pay your tip</div>'+
     '<div class="headline" style="font-size:18px;margin-top:6px">Pay R'+_myTip+' tip</div>'+
-    '<p class="tip-note">Google Pay needs Chrome. Open checkout there, or pay by card in this window.</p>'+
-    '<a class="btn" id="tipChrome" href="'+esc(chrome)+'">Open checkout in Chrome</a>'+
-    '<a class="btn ghost" id="tipCard" href="'+esc(url)+'">Pay by card in this window</a>'+
+    '<p class="tip-note">Google Pay needs Chrome. If you stay here, choose card on the checkout.</p>'+
+    '<a class="btn" id="tipChrome" href="'+esc(chrome)+'" onclick="noteChromeHop()">Open checkout in Chrome</a>'+
+    '<p class="tip-note" id="tipChromeHint" hidden>If Chrome did not open, tap ⋮ and choose Open in Chrome.</p>'+
+    '<a class="btn ghost" id="tipCard" href="'+esc(url)+'">Continue here</a>'+
     '<a class="btn ghost" href="#" onclick="retryTip(event)">Back</a>';
+}
+function noteChromeHop(){
+  setTimeout(function(){
+    const hint=document.getElementById('tipChromeHint');
+    if(hint) hint.hidden=false;
+  }, 700);
 }
 function showTipRetry(msg){
   _tipBusy=false;
@@ -546,9 +553,8 @@ async function startTipCheckout(){
       return;
     }
     let url=parsed.url||'';
-    if(!url){
-      const local=MT?MT.loadLocal(TOKEN):null;
-      if(local&&local.checkoutUrl) url=local.checkoutUrl;
+    if(!url && MT){
+      url=MT.savedCheckoutUrl(MT.loadLocal(TOKEN), _myTip);
     }
     if(url){
       if(MT)MT.saveLocal(TOKEN,{ratingSaved:true,rating:_myRating,amount:_myTip,checkoutUrl:url});
