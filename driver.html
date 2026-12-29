@@ -65,6 +65,7 @@
   <main id="main"><div class="state"><div class="spin"></div></div></main>
   <div class="foot">Milez Ahead Executive Drive</div>
 </div>
+<script src="member-contact.js"></script>
 <script>
 const TRACK='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const qs=new URLSearchParams(location.search); const T=qs.get('t')||qs.get('token')||'';
@@ -94,7 +95,8 @@ function about(dv){
   return bits.join(' ');
 }
 
-function render(dv){
+function render(dv, trip){
+  trip=trip||{};
   const initial=(dv.name||'D').trim()[0].toUpperCase();
   const avatar=dv.photo?`<img class="avatar" src="${esc(dv.photo)}" alt="" onerror="this.outerHTML='<div class=&quot;avatar ph&quot;>${initial}</div>'">`:`<div class="avatar ph">${initial}</div>`;
   const full=dv.rating?Math.round(dv.rating):0;
@@ -108,6 +110,11 @@ function render(dv){
   const langs=(dv.languages||[]).map(l=>`<span class="lang">${esc(l)}</span>`).join('');
   const vimg=dv.vehiclePhoto?`<img src="${esc(dv.vehiclePhoto)}" alt="" onerror="this.style.display='none'">`:'';
   const veh=(dv.vehicleDesc||dv.reg)?`<div class="card"><h3 class="sec">Your vehicle</h3><div class="veh">${vimg}<div>${dv.vehicleDesc?`<div class="vdesc">${esc(dv.vehicleDesc)}</div>`:''}${dv.reg?`<div class="reg">${esc(dv.reg)}</div>`:''}</div></div></div>`:'';
+  // No trip-context WhatsApp to the driver's personal number when masked.
+  // Message then goes to the Milez Ahead relay (with the trip ref when we have it).
+  const MC=window.MemberContact;
+  const masked=MC?MC.isMasked(trip, dv):(trip.masked_messaging===true||dv.masked_messaging===true);
+  const msgBtn=masked?`<a class="ghost" href="${esc(MC?MC.relayHref(trip.ref):('https://wa.me/27799722798?text='+encodeURIComponent('Re '+(trip.ref||'my trip')+' — ')))}">💬 Message your driver</a>`:'';
   main.innerHTML=`
     <div class="card">
       <div class="id">${avatar}<div><div class="name">${esc(dv.name)}</div><div class="role">Professional Driver / Chauffeur</div></div></div>
@@ -119,6 +126,7 @@ function render(dv){
     ${langs?`<div class="card"><h3 class="sec">Languages spoken</h3><div class="langs">${langs}</div></div>`:''}
     ${veh}
     ${dv.phone?`<a class="cta" href="tel:${esc(dv.phone)}">📞 Call your driver</a>`:''}
+    ${msgBtn}
     <a class="ghost" href="track.html?token=${encodeURIComponent(T)}">← Back to live tracking</a>`;
 }
 
@@ -127,7 +135,7 @@ function render(dv){
   try{
     const r=await fetch(`${TRACK}?token=${encodeURIComponent(T)}`); const d=await r.json();
     if(!d||d.error||!d.driver){ state('🚗','No driver yet','Your driver has not been assigned yet — check back shortly.'); return; }
-    render(d.driver);
+    render(d.driver, d);
   }catch(e){ state('⚠️','Could not load','Please try the link again in a moment.'); }
 })();
 </script>

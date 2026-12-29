@@ -149,6 +149,7 @@
   <div id="sosActs" class="acts"><button class="no" onclick="closeSos()">Cancel</button><button id="sosGo" class="go" onclick="sosConfirm()">Yes, alert them</button></div>
 </div></div>
 <script src="member-when.js"></script>
+<script src="member-contact.js"></script>
 <script>
 const EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const SOS_EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/track-sos';
@@ -178,8 +179,11 @@ const fmt=t=>t?(window.MemberWhen?MemberWhen.fmtClock(t):''):'';
 const tripStops=d=>window.MemberWhen?MemberWhen.stopsOf(d):[];
 const stopHint=d=>window.MemberWhen?MemberWhen.compactStopHint(tripStops(d)):'';
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// wa.me link to a driver's own WhatsApp — digits only, SA leading 0 → 27.
-const waDriver=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='27'+d.slice(1);return'https://wa.me/'+d;};
+// Call stays DIRECT. Message: masked_messaging → Milez relay; else today's driver WhatsApp.
+const MC=window.MemberContact;
+const waDriver=p=>{ if(MC)return MC.waDriver(p); let d=String(p||'').replace(/\D/g,''); if(!d)return''; if(d[0]==='0')d='27'+d.slice(1); return 'https://wa.me/'+d; };
+const isMasked=(...src)=>MC?MC.isMasked.apply(MC,src):false;
+const msgHref=(opts)=>MC?MC.messageHref(opts):waDriver(opts&&opts.phone);
 let _map,_dirR,_drvMarker,_mapsReady,_last,_eta=null,_timer,_myRating=0,_myTip=null;
 // --- Directions cost control -------------------------------------------------
 // Directions is a paid Google Maps SKU. This page re-polls the trip every 12s,
@@ -334,7 +338,14 @@ function render(d){
     const badges=allBadges?'<div class="badges">'+allBadges+'</div>':'';
     // Call (left) + Message (right) as a clean 50/50 split — the two things a waiting
     // passenger reaches for. Share stays, demoted to a quiet link below (JD, 20 Dec).
-    const acts='<div class="dvbtns">'+(dv.phone?'<a class="call" href="tel:'+esc(dv.phone)+'">📞 Call</a><a class="msg" href="'+waDriver(dv.phone)+'">💬 Message</a>':'')+'</div>'
+    // Call stays DIRECT. Message: masked_messaging → Milez relay with the trip ref.
+    const masked=isMasked(d, dv);
+    const msgTo=msgHref({masked:masked, phone:dv.phone, ref:d.ref});
+    let actBits='';
+    if(dv.phone) actBits+='<a class="call" href="tel:'+esc(dv.phone)+'">📞 Call</a>';
+    if(masked){ if(msgTo) actBits+='<a class="msg" href="'+msgTo+'">💬 Message</a>'; }
+    else if(dv.phone) actBits+='<a class="msg" href="'+waDriver(dv.phone)+'">💬 Message</a>';
+    const acts='<div class="dvbtns">'+actBits+'</div>'
       +'<a class="dvshare" href="#" onclick="shareTrip(event)">🔗 Share trip</a>';
     const meet='<a class="meet" href="driver.html?t='+encodeURIComponent(TOKEN)+'">👤 Meet your driver</a>';
     driver='<div class="card"><div class="lbl">Your driver &amp; vehicle</div><div class="dvcols">'+left+right+'</div>'+badges+meet+acts+'</div>';

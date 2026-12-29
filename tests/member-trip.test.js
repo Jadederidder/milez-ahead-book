@@ -114,6 +114,35 @@ describe('renderDetail — everything about the trip', () => {
     expect(hrefs).toContain('track.html?token=trk_123')
     expect(html(detail())).toContain('aria-label="Call Sipho"')
   })
+  it('masked_messaging routes WhatsApp through the Milez relay and keeps Call direct', () => {
+    const el = dom(html(detail({ masked_messaging: true })))
+    const hrefs = [...el.querySelectorAll('.mzt-card .mzt-acts a')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toContain('tel:+27821234567')
+    expect(hrefs.some((h) => h.startsWith('https://wa.me/27799722798?text='))).toBe(true)
+    expect(hrefs.some((h) => h.indexOf('27821234567') !== -1 && h.indexOf('tel:') !== 0)).toBe(false)
+    expect(el.textContent).not.toContain('0821234567')
+    expect(decodeURIComponent(hrefs.find((h) => h.indexOf('27799722798') !== -1))).toContain('Re DRV-20261220-7K2Q — ')
+  })
+  it('accepts masked_messaging on the driver object and still hides a personal WhatsApp', () => {
+    const el = dom(html(detail({ driver: { ...detail().driver, masked_messaging: true } })))
+    const hrefs = [...el.querySelectorAll('.mzt-card .mzt-acts a')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toContain('tel:+27821234567')
+    expect(hrefs.some((h) => h.startsWith('https://wa.me/27799722798?text='))).toBe(true)
+    expect(hrefs.some((h) => h.startsWith('https://wa.me/27821234567'))).toBe(false)
+  })
+  it('masked_messaging false or absent keeps today\'s direct WhatsApp', () => {
+    for (const over of [{}, { masked_messaging: false }, { masked_messaging: undefined }]) {
+      const hrefs = [...dom(html(detail(over))).querySelectorAll('.mzt-card .mzt-acts a')].map((a) => a.getAttribute('href'))
+      expect(hrefs.some((h) => h.startsWith('https://wa.me/27821234567?text='))).toBe(true)
+      expect(hrefs.some((h) => h.indexOf('27799722798') !== -1)).toBe(false)
+    }
+  })
+  it('a masked driver with no number still gets WhatsApp via the relay, and no Call', () => {
+    const el = dom(html(detail({ masked_messaging: true, driver: { ...detail().driver, phone: null } })))
+    const hrefs = [...el.querySelectorAll('.mzt-card .mzt-acts a')].map((a) => a.getAttribute('href'))
+    expect(hrefs.some((h) => (h || '').indexOf('tel:') === 0)).toBe(false)
+    expect(hrefs.some((h) => h.startsWith('https://wa.me/27799722798?text='))).toBe(true)
+  })
   it('shows flight number + a plain-language status', () => {
     const h = html(detail())
     expect(h).toContain('BA6401')
@@ -253,6 +282,13 @@ describe('basicFromRow — the honest fallback when the details endpoint is unav
   it('hides the driver number once the trip is over', () => {
     expect(MT.basicFromRow({ ...row, status: 'completed' }, NOW).driver.phone).toBeNull()
   })
+  it('carries masked_messaging from the list row so a fallback render still masks', () => {
+    const d = MT.basicFromRow({ ...row, masked_messaging: true }, NOW)
+    expect(d.masked_messaging).toBe(true)
+    const hrefs = [...dom(html(d)).querySelectorAll('.mzt-card .mzt-acts a')].map((a) => a.getAttribute('href'))
+    expect(hrefs.some((h) => h.startsWith('https://wa.me/27799722798?text='))).toBe(true)
+    expect(hrefs).toContain('tel:+27821234567')
+  })
   it('survives an empty row', () => { expect(() => html(MT.basicFromRow({}, NOW))).not.toThrow() })
 })
 
@@ -284,6 +320,16 @@ describe('controller — sheet, focus, fetch, change, cancel', () => {
     expect(host.call).toHaveBeenCalledWith({ action: 'trip_detail', trip_id: 't1' })
     expect(root.querySelector('.mzt-drv-n').textContent).toBe('Sipho Dlamini')
     expect(document.documentElement.classList.contains('mzt-lock')).toBe(true)
+  })
+
+  it('trip_detail that omits masked_messaging still masks from the list row', async () => {
+    host.call = vi.fn(async (p) => (p.action === 'trip_detail' ? { ok: true, trip: detail() } : { ok: true }))
+    MT.open({ ...row, masked_messaging: true, driver: { name: 'Sipho Dlamini', phone: '0821234567' } })
+    await flush()
+    const hrefs = [...document.querySelectorAll('.mzt-root .mzt-acts a')].map((a) => a.getAttribute('href'))
+    expect(hrefs.some((h) => (h || '').startsWith('https://wa.me/27799722798?text='))).toBe(true)
+    expect(hrefs.some((h) => (h || '').startsWith('https://wa.me/27821234567'))).toBe(false)
+    expect(hrefs).toContain('tel:+27821234567')
   })
 
   it('stays on the light surface while the trip is live (Cabin retired)', async () => {

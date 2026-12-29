@@ -318,18 +318,21 @@
 </div>
 
 <script src="member-when.js"></script>
+<script src="member-contact.js"></script>
 <script>
 const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
 const TRACK='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
 const WA='https://wa.me/27799722798';
 const CALL='+27799722798';
-// Driver contact is DIRECT to the driver (Call + Message), because Milez Ahead has no
-// call-bridge/relay infrastructure to connect a client to a driver. A client who calls
-// the MA line can't be patched through, so they must reach the driver's own number.
-// Masking returns once the relay (in-app message) + Twilio voice bridge are built.
-// wa.me link to a driver's own WhatsApp — digits only, SA leading 0 → 27.
-const waDriver=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='27'+d.slice(1);return'https://wa.me/'+d;};
+// Call stays DIRECT to the driver's own number (no voice bridge yet).
+// Message: masked_messaging === true → Milez Ahead WhatsApp relay with the trip
+// ref; false / absent keeps today's direct driver WhatsApp (or the existing
+// no-number relay fallback). Shared helper: member-contact.js.
+const MC=window.MemberContact;
+const waDriver=p=>{ if(MC)return MC.waDriver(p); let d=String(p||'').replace(/\D/g,''); if(!d)return''; if(d[0]==='0')d='27'+d.slice(1); return 'https://wa.me/'+d; };
+const isMasked=(...src)=>MC?MC.isMasked.apply(MC,src):false;
+const msgHref=(opts)=>MC?MC.messageHref(opts):waDriver(opts&&opts.phone);
 const SA_CENTER={lat:-26.14,lng:28.04};
 const Q=new URLSearchParams(location.search);
 const H=new URLSearchParams((location.hash||'').replace(/^#/,''));
@@ -565,14 +568,16 @@ async function pollLive(tok){
       // every poll. The bar is first drawn (phone-less) at setState('live'); the first poll that
       // carries the phone adds Message + the name, and after that we leave the live DOM alone so a
       // 12s poll can't flicker the buttons or steal keyboard focus mid-press.
-      const dv=_live.driver||{}, sig=(dv.phone||'')+'|'+(dv.name||'');
+      const dv=_live.driver||{}, sig=(dv.phone||'')+'|'+(dv.name||'')+'|'+(isMasked(_live, dv, _data&&pickNext(_data.trips))?'1':'0');
       if(sig!==_barSig){ _barSig=sig; renderBar(); }
     } }catch(_){ }
 }
 function normLive(d){
   const dv=d.driver||{};
   return { driver:{ name:dv.name, phone:dv.phone, photo:dv.photo, reg:dv.reg,
-      vehicle:dv.vehicleDesc||dv.vehicle, rating:dv.rating, ratingCount:dv.ratingCount, lat:dv.lat, lng:dv.lng, live:dv.live },
+      vehicle:dv.vehicleDesc||dv.vehicle, rating:dv.rating, ratingCount:dv.ratingCount, lat:dv.lat, lng:dv.lng, live:dv.live,
+      masked_messaging:dv.masked_messaging },
+    masked_messaging:d.masked_messaging, ref:d.ref||'',
     route:d.route||{}, eta:d.eta, status:d.statusLabel||'', tripStatus:d.status||'', cancelled:d.cancelled, stops:(d.route&&d.route.stops)||d.stops||[] };
 }
 
@@ -613,22 +618,33 @@ function renderBar(){
   // A member on a live trip must ALWAYS have a way to reach their driver. The live
   // tracking poll (_live) can lag or drop, so source the driver + contact_mode from
   // the client-profile trip (_data) — which always carries them — and treat _live as
-  // enhancement only. Priority: direct number (if on file) → masked Milez Ahead relay
-  // (reachable driver, no personal number exposed) → nothing (office trip = the
-  // Talk to Control Centre row below is the path).
+  // enhancement only. When masked_messaging is true, Message always opens the
+  // Milez Ahead relay (Call stays direct). Otherwise: direct number (if on file)
+  // → masked Milez Ahead relay when no number is on file → nothing (office trip
+  // = the Talk to Control Centre row below is the path).
   const live=(_live&&_live.driver)||{};
   const t=_data?pickNext(_data.trips):null;
   const td=(t&&t.driver)||{};
   const phone=live.phone||td.phone||'';
   const nm=givenName(live.name||td.name)||'driver';
   const cm=(t&&t.contact_mode)||'';
-  const ref=(t&&t.ref)||'';
+  const ref=(t&&t.ref)||(_live&&_live.ref)||'';
+  const masked=isMasked(t, td, _live, live);
   const callSvg='<svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>';
   const msgSvg='<svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>';
   let html='';
-  if(phone){
+  if(masked){
+    const relay=msgHref({masked:true, ref:ref});
+    const msg=`<a class="primary msg" href="${relay}">${msgSvg}Message ${esc(nm)}</a>`;
+    if(phone){
+      const call=`<a class="primary" href="tel:${esc(phone)}">${callSvg}Call ${esc(nm)}</a>`;
+      html=`<div class="barrow">${call}${msg}</div>`;
+    } else {
+      html=`<div class="barrow">${msg}</div>`;
+    }
+  } else if(phone){
     const call=`<a class="primary" href="tel:${esc(phone)}">${callSvg}Call ${esc(nm)}</a>`;
-    const msg=`<a class="primary msg" href="${waDriver(phone)}">${msgSvg}Message ${esc(nm)}</a>`;
+    const msg=`<a class="primary msg" href="${msgHref({masked:false, phone:phone})}">${msgSvg}Message ${esc(nm)}</a>`;
     html=`<div class="barrow">${call}${msg}</div>`;
   } else if(cm!=='office'){
     // No personal number on file, but the driver is reachable through the masked Milez
@@ -653,7 +669,8 @@ function paintLiveSheet(d){
     if(td){ dv={ name:td.name, phone:td.phone, photo:td.photo_url||td.photo,
       reg:(t.vehicle&&t.vehicle.registration)||null,
       vehicle:t.vehicle?[t.vehicle.make,t.vehicle.model].filter(Boolean).join(' '):null,
-      rating:(td.rating&&td.rating.avg)||null, ratingCount:(td.rating&&td.rating.count)||0 }; }
+      rating:(td.rating&&td.rating.avg)||null, ratingCount:(td.rating&&td.rating.count)||0,
+      masked_messaging:td.masked_messaging }; }
   }
   const st=el('sheetTop'); if(!st)return;
   if(!dv||!dv.name){ st.innerHTML=''; return; }
@@ -706,17 +723,28 @@ function openNextTrip(){
     n(nx.ref)?trRow(refI,'Reference',nx.ref):''
   ].join('');
   // Call / Message the driver straight from the trip details — same logic as the live
-  // card (JD, 20 Dec): direct number if on file, else the masked Milez Ahead relay for a
-  // reachable driver (no number exposed), else nothing for an 'office' trip.
+  // card: masked_messaging routes Message through the Milez relay; Call stays direct.
+  // Unmasked: direct number if on file, else the relay for a reachable driver, else
+  // nothing for an 'office' trip.
   const dvp=(hasDriver(nx)&&nx.driver&&nx.driver.phone)?nx.driver.phone:'';
   const dnm=hasDriver(nx)?(givenName(nx.driver.name)||'driver'):'driver';
   const dcm=nx.contact_mode||'';
+  const dMasked=isMasked(nx, nx.driver);
   const callSvg2='<svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>';
   const msgSvg2='<svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>';
   let actions='';
-  if(dvp){
+  if(dMasked&&hasDriver(nx)){
+    const relay=msgHref({masked:true, ref:nx.ref});
+    const msgB=`<a class="primary msg" href="${relay}">${msgSvg2}Message ${esc(dnm)}</a>`;
+    if(dvp){
+      const callB=`<a class="primary" href="tel:${esc(dvp)}">${callSvg2}Call ${esc(dnm)}</a>`;
+      actions=`<div class="barrow" style="margin-top:16px">${callB}${msgB}</div>`;
+    } else {
+      actions=`<div class="barrow" style="margin-top:16px">${msgB}</div>`;
+    }
+  } else if(dvp){
     const callB=`<a class="primary" href="tel:${esc(dvp)}">${callSvg2}Call ${esc(dnm)}</a>`;
-    const msgB=`<a class="primary msg" href="${waDriver(dvp)}">${msgSvg2}Message ${esc(dnm)}</a>`;
+    const msgB=`<a class="primary msg" href="${msgHref({masked:false, phone:dvp})}">${msgSvg2}Message ${esc(dnm)}</a>`;
     actions=`<div class="barrow" style="margin-top:16px">${callB}${msgB}</div>`;
   } else if(hasDriver(nx)&&dcm&&dcm!=='office'){
     const relay=WA+'?text='+encodeURIComponent('Re '+(nx.ref||'my trip')+' — ');
@@ -826,9 +854,9 @@ function syncHomeInstall(){
   }
 }
 // Quick-access driver contact on the idle card: a 2-across row (Call driver |
-// Message driver) above the install bubble. Shown only when the next trip has an
-// assigned driver with a number — direct to the driver (no bridge infra; see
-// renderBar). The whole row is hidden otherwise, so the install bubble sits alone.
+// Message driver) above the install bubble. Shown when the next trip has an
+// assigned driver with a number, or when masked_messaging routes Message through
+// the Milez relay. Call stays direct. The whole row is hidden otherwise.
 function renderHomeContact(){
   const row=el('homeContactRow'), cs=el('homeCallSlot'), ms=el('homeMsgSlot');
   if(!row||!cs||!ms)return;
@@ -836,11 +864,18 @@ function renderHomeContact(){
   if(_state!=='idle')return;
   const nx=(_data?pickNext(_data.trips):null)||(PREVIEW?DEMO_NEXT:null);
   const dv=(nx&&hasDriver(nx))?nx.driver:null;
-  if(!dv||!dv.phone)return;
+  if(!dv)return;
+  const masked=isMasked(nx, dv);
+  if(!dv.phone&&!masked)return;
   const nm=givenName(dv.name)||'driver';
-  cs.innerHTML=`<a class="hq" href="tel:${esc(dv.phone)}" aria-label="Call ${esc(nm)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call driver</a>`;
-  ms.innerHTML=`<a class="hq" href="${waDriver(dv.phone)}" aria-label="Message ${esc(nm)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message driver</a>`;
-  row.style.display='flex';
+  if(dv.phone){
+    cs.innerHTML=`<a class="hq" href="tel:${esc(dv.phone)}" aria-label="Call ${esc(nm)}"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 5-2.5 1.5a11 11 0 0 0 5 5L17 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 6a2 2 0 0 1 2-2Z"/></svg>Call driver</a>`;
+  }
+  const href=msgHref({masked:masked, phone:dv.phone, ref:nx.ref});
+  if(href){
+    ms.innerHTML=`<a class="hq" href="${href}" aria-label="Message ${esc(nm)}"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5Z"/></svg>Message driver</a>`;
+  }
+  if(cs.innerHTML||ms.innerHTML) row.style.display='flex';
 }
 // Lift the map so the "you are here" pin clears the bottom sheet (idle only).
 function idleLift(){

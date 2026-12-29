@@ -167,7 +167,9 @@
       luggage: { count: Number(row.luggage) || 0, size: row.luggage_size || null, special_items: [] },
       notes: null,
       vehicle: { requested_label: null, assigned: veh ? { make: veh.make || null, model: veh.model || null, colour: veh.color || null, registration: veh.registration || null, class_label: null, photo_url: null } : null, own_car: null },
-      driver: drv ? { name: drv.name || null, first_name: String(drv.name || '').split(/\s+/)[0] || null, photo_url: drv.photo_url || null, phone: ['completed', 'cancelled', 'no_show'].indexOf(row.status) === -1 ? (drv.phone || null) : null, rating: drv.rating && drv.rating.count ? drv.rating : null } : null,
+      driver: drv ? { name: drv.name || null, first_name: String(drv.name || '').split(/\s+/)[0] || null, photo_url: drv.photo_url || null, phone: ['completed', 'cancelled', 'no_show'].indexOf(row.status) === -1 ? (drv.phone || null) : null, rating: drv.rating && drv.rating.count ? drv.rating : null, masked_messaging: drv.masked_messaging === true } : null,
+      contact_mode: row.contact_mode || null,
+      masked_messaging: row.masked_messaging === true,
       flight: row.flight_number ? { number: row.flight_number, status: row.flight_status || null } : null,
       payment: { state: 'unknown', label: 'Fare', amount: row.fare == null ? null : Number(row.fare), pay_url: null, paid_at: null, credits_used: null, includes: [] },
       cancellation: {
@@ -260,10 +262,17 @@
       : '';
     var first = drv.first_name || 'your driver';
     var acts = '';
+    var MC = (typeof module !== 'undefined' && module.exports) ? require('./member-contact.js') : (typeof self !== 'undefined' ? self.MemberContact : null);
+    var masked = MC ? MC.isMasked(d, drv) : (d.masked_messaging === true || drv.masked_messaging === true);
     if (drv.phone) {
+      acts += '<a class="mzt-btn mzt-btn--primary" href="' + esc(telHref(drv.phone)) + '" aria-label="Call ' + esc(first) + '">' + I.phone + 'Call</a>';
+    }
+    if (masked) {
+      var relay = MC ? MC.relayHref(d.ref) : ('https://wa.me/27799722798?text=' + encodeURIComponent('Re ' + (d.ref || 'my trip') + ' — '));
+      acts += '<a class="mzt-btn" href="' + esc(relay) + '" target="_blank" rel="noopener" aria-label="WhatsApp ' + esc(first) + '">' + I.chat + 'WhatsApp</a>';
+    } else if (drv.phone) {
       var wa = waHref(drv.phone, 'Hi ' + (drv.first_name || '') + ', it’s ' + (ctx.passengerFirst || '') + ' — about my Milez Ahead trip ' + (d.ref || '') + '.');
-      acts += '<a class="mzt-btn mzt-btn--primary" href="' + esc(telHref(drv.phone)) + '" aria-label="Call ' + esc(first) + '">' + I.phone + 'Call</a>' +
-        '<a class="mzt-btn" href="' + esc(wa) + '" target="_blank" rel="noopener" aria-label="WhatsApp ' + esc(first) + '">' + I.chat + 'WhatsApp</a>';
+      acts += '<a class="mzt-btn" href="' + esc(wa) + '" target="_blank" rel="noopener" aria-label="WhatsApp ' + esc(first) + '">' + I.chat + 'WhatsApp</a>';
     }
     if (d.tracking_token && ACTIVE.indexOf(d.status) !== -1) {
       acts += '<a class="mzt-btn' + (d.status === 'in_progress' ? ' mzt-btn--live' : '') + '" href="track.html?token=' + encodeURIComponent(d.tracking_token) + '">' + I.track + (d.status === 'in_progress' ? 'Live' : 'Track driver live') + '</a>';
@@ -494,7 +503,16 @@
       if (c.flash) { var sh = el.querySelector('.mzt-sheet'); if (sh) sh.scrollTop = 0; }
     };
     Promise.resolve(host.call({ action: 'trip_detail', trip_id: row.id })).then(function (r) {
-      if (r && r.trip && !r.error) return done(r.trip);
+      if (r && r.trip && !r.error) {
+        var trip = r.trip;
+        // List rows carry masked_messaging beside contact_mode; trip_detail may lag.
+        if (trip.masked_messaging == null && row.masked_messaging != null) trip.masked_messaging = row.masked_messaging;
+        if (trip.contact_mode == null && row.contact_mode != null) trip.contact_mode = row.contact_mode;
+        if (trip.driver && row.driver && trip.driver.masked_messaging == null && row.driver.masked_messaging != null) {
+          trip.driver.masked_messaging = row.driver.masked_messaging;
+        }
+        return done(trip);
+      }
       // Older deploy (unknown action falls through to `context`) or a server error → show what we have, honestly.
       if (r && r.error && /expired|reopen|link/i.test(r.error)) return done(basicFromRow(row), r.error);
       done(basicFromRow(row));

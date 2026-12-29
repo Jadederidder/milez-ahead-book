@@ -302,7 +302,8 @@
   <main id="main"><div class="center">Loading…</div></main>
 </div>
 <script src="member-when.js"></script>
-<script src="member-trip.js?v=20261229"></script>
+<script src="member-contact.js"></script>
+<script src="member-trip.js?v=20261229b"></script>
 <script>
 const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
 const WA_NUM='27799722798';
@@ -384,8 +385,11 @@ async function appLoginLive(){
 // banner (booking-site #88/#90), so profile.html no longer carries its own nudge
 // — one install prompt, never two.
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-// wa.me link to a driver's own WhatsApp — digits only, SA leading 0 → 27.
-const waDriver=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='27'+d.slice(1);return'https://wa.me/'+d;};
+// Call stays DIRECT. Message: masked_messaging → Milez relay; else today's driver WhatsApp.
+const MC=window.MemberContact;
+const waDriver=p=>{ if(MC)return MC.waDriver(p); let d=String(p||'').replace(/\D/g,''); if(!d)return''; if(d[0]==='0')d='27'+d.slice(1); return 'https://wa.me/'+d; };
+const isMasked=(...src)=>MC?MC.isMasked.apply(MC,src):false;
+const msgHref=(opts)=>MC?MC.messageHref(opts):waDriver(opts&&opts.phone);
 // Drawn line icons — one visual voice, no emoji (the premium pass, 2026-08-20).
 const _i=p=>`<svg class="ic" viewBox="0 0 24 24">${p}</svg>`;
 const IC={
@@ -921,6 +925,9 @@ function render(p,trips,places){
     return `<div style="margin-top:8px;display:inline-block;background:${tone};padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600">✈️ ${esc(fs.ident||next.flight_number)} · ${state}${eta&&!fs.landed?' · lands ~'+eta:''}</div>`;
   })():'';
   const drv=next&&next.driver;const veh=next&&next.vehicle;
+  const drvMasked=drv?isMasked(next,drv):false;
+  const drvMsg=drv?msgHref({masked:drvMasked, phone:drv.phone, ref:next.ref}):'';
+  const drvChat=drvMsg&&(drvMasked||drv.phone)?`<a href="${drvMsg}" style="background:var(--teal);box-shadow:0 3px 10px rgba(15,142,134,.4);border-radius:999px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:16px">${IC.chat}</a>`:'';
   // The driver rides on the paint as a bright WHITE chip — the emotional centre.
   const driverCard=drv?`
       <div style="margin-top:11px;display:flex;align-items:center;gap:11px;background:#fff;border-radius:16px;padding:11px 13px;box-shadow:0 10px 26px rgba(10,40,50,.28);color:var(--ink)">
@@ -930,7 +937,7 @@ function render(p,trips,places){
           ${veh?`<div style="font-size:11.5px;color:#7b8089">${esc([veh.make,veh.model].filter(Boolean).join(' '))} · ${esc(veh.registration||'')}</div>`:''}
         </div>
         ${drv.phone?`<a href="tel:${esc(drv.phone)}" style="background:#22c55e;box-shadow:0 3px 10px rgba(34,197,94,.4);border-radius:999px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:16px">${IC.phone}</a>`:''}
-        ${drv.phone?`<a href="${waDriver(drv.phone)}" style="background:var(--teal);box-shadow:0 3px 10px rgba(15,142,134,.4);border-radius:999px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:16px">${IC.chat}</a>`:''}
+        ${drvChat}
         ${next.tracking_token?`<a href="driver.html?t=${encodeURIComponent(next.tracking_token)}" style="background:var(--gold);box-shadow:0 3px 10px rgba(199,154,59,.4);border-radius:999px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:16px">${IC.person}</a>`:''}
       </div>`:'';
   // Airport arrival? Show the meeting-point guide — exact bay (when set) + from-arrivals
