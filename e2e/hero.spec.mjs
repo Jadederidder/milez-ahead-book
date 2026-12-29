@@ -73,7 +73,7 @@ test.describe('add to calendar (WhatsApp in-app browser safe)', () => {
     expect(u.searchParams.get('location')).toContain("St John's Wood")
     const details = u.searchParams.get('details')
     expect(details).toContain('Booking 20261231-A641')
-    expect(details).toContain('Extra stop 1: 9 Galahad St')
+    expect(details).toContain('Extra pick-up 1: 9 Galahad St')
     expect(details).toContain('Your driver: Sipho')
     expect(details).not.toMatch(/R\s?\d{3}|fare|credit/i)
   })

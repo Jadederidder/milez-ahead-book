@@ -220,7 +220,7 @@
     (d.stops || []).forEach(function (s) {
       legs += stopRow('via', s.kind === 'pickup' ? 'Extra pick-up' : 'Extra drop-off', s.address);
     });
-    var drop = d.dropoff_address || d.airport_code;
+    var drop = d.dropoff_address || (d.direction === 'departure' ? d.airport_code : null);
     if (drop) legs += stopRow('end', 'Drop-off', drop);
     if (!legs) return '';
     var meet = d.meeting_point

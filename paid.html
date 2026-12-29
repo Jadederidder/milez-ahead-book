@@ -55,11 +55,16 @@ function tripDetails(d){
   const dropoff = d.dropoff || route.dropoff || '';
   const date = d.tripDate || d.date || d.when || '';
   const time = d.pickupTime || d.time || '';
-  const when = [date, time].filter(Boolean).join(' · ');
+  const timeSast = time ? (String(time).slice(0, 5) + (String(time).indexOf('SAST') === -1 ? ' SAST' : '')) : '';
+  const when = [date, timeSast].filter(Boolean).join(' · ');
   const rows = [];
   if (d.ref)   rows.push(['Trip', esc(d.ref)]);
   if (when)    rows.push(['When', esc(when)]);
   if (pickup)  rows.push(['From', esc(pickup)]);
+  const stops = (d.stops || route.stops || []);
+  if (Array.isArray(stops)) stops.forEach(function (s) {
+    if (s && s.address) rows.push([s.kind === 'pickup' ? 'Extra pick-up' : 'Extra drop-off', esc(s.address)]);
+  });
   if (dropoff) rows.push(['To', esc(dropoff)]);
   let html = '';
   if (Number(d.amount) > 0) html += `<div class="amt-label">Amount paid</div><div class="amt">R${Number(d.amount).toFixed(0)}</div>`;

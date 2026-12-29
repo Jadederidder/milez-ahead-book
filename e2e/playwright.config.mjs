@@ -7,6 +7,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:4391',
     browserName: 'chromium',
+    timezoneId: process.env.PW_TZ || undefined,
     // CI: `npx playwright install chromium`. Locally you can point at any Chromium build.
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
   },

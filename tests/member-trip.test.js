@@ -182,6 +182,18 @@ describe('renderDetail — graceful when fields are null', () => {
     expect(html(detail({ direction: 'arrival', meeting_point: null }))).toContain('message you the exact spot')
     expect(html(detail({ direction: 'arrival', meeting_point: 'Parkgate 2' }))).toContain('Parkgate 2')
   })
+  it('an arrival drop-off is the real destination, not the airport code', () => {
+    const h = html(detail({
+      direction: 'arrival', airport_code: 'CPT',
+      pickup_address: 'Cape Town International Airport (CPT)',
+      dropoff_address: "24 St John's Wood Cres, Durbanville",
+      stops: [{ kind: 'dropoff', address: '9 Galahad St, Kraaifontein' }],
+    }))
+    const legs = [...dom(h).querySelectorAll('.mzt-leg')]
+    expect(legs.map((n) => n.querySelector('.mzt-leg-k').textContent)).toEqual(['Pick-up', 'Extra drop-off', 'Drop-off'])
+    expect(legs[2].querySelector('.mzt-leg-a').textContent).toBe("24 St John's Wood Cres")
+    expect(h).not.toMatch(/Drop-off[\s\S]{0,80}CPT Airport/)
+  })
 })
 
 describe('payment — client-safe terms only', () => {

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="member-tokens.css">
-<link rel="stylesheet" href="member-trip.css?v=20261219b">
+<link rel="stylesheet" href="member-trip.css?v=20261229">
 <style>
   /* Local palette names kept; values now resolve from member-tokens.css
      (the unified member system) so profile/track no longer drift. The
@@ -301,7 +301,8 @@
   <div id="heroSlot"></div>
   <main id="main"><div class="center">Loading…</div></main>
 </div>
-<script src="member-trip.js?v=20261219b"></script>
+<script src="member-when.js"></script>
+<script src="member-trip.js?v=20261229"></script>
 <script>
 const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
 const WA_NUM='27799722798';
@@ -426,7 +427,11 @@ function airportGuide(next){
 }
 async function call(payload){const r=await fetch(FN,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN,...payload})});return r.json();}
 function pill(st){const m={completed:['done','Completed'],in_progress:['live','In progress'],driver_confirmed:['live','Driver confirmed'],driver_assigned:['live','Driver allocated'],captured:['pend','Received'],awaiting_driver:['pend','Arranging'],cancelled:['cxl','Cancelled'],no_show:['cxl','No-show']};const[c,l]=m[st]||['pend',st];return `<span class="pill ${c}">${l}</span>`;}
-function fmt(d){if(!d)return '';const dt=new Date(d+'T00:00:00');return dt.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'});}
+function fmt(d){if(!d)return '';return window.MemberWhen?MemberWhen.fmtDate(d):d;}
+function tripDrop(t){return window.MemberWhen?MemberWhen.dropoffLabel(t):(t&&t.dropoff_address)||'';}
+function tripStops(t){return window.MemberWhen?MemberWhen.stopsOf(t):((t&&t.stops)||[]);}
+function stopHint(t){return window.MemberWhen?MemberWhen.compactStopHint(tripStops(t)):'';}
+function timeSast(t){const tm=t&&t.pickup_time?String(t.pickup_time).slice(0,5):'';return tm?(window.MemberWhen?MemberWhen.timeWithSast(tm):tm):'';}
 
 // A codeless / expired link must NEVER look like a scam page. A bare red error
 // on an unbranded screen is exactly what clients read as phishing (2026-08-22:
@@ -656,16 +661,16 @@ async function delPlace(id){
   window._data.places=r.places;renderPlaces();
 }
 const CHANGEABLE=['captured','awaiting_driver','driver_assigned','driver_confirmed'];
-function isUpcoming(t){return CHANGEABLE.includes(t.status)&&t.trip_date>=new Date().toISOString().slice(0,10);}
+function isUpcoming(t){return CHANGEABLE.includes(t.status)&&(window.MemberWhen?MemberWhen.isUpcomingDate(t.trip_date):!!t.trip_date);}
 function tripRow(t,i){
-  const to=t.dropoff_address||t.airport_code||'';const from=(t.pickup_address||'').split(',')[0];
+  const to=tripDrop(t)||'';const from=(t.pickup_address||'').split(',')[0];
   const canEdit=isUpcoming(t);
   const load_=[t.passengers!=null?`${Number(t.passengers)} passenger${Number(t.passengers)===1?'':'s'}`:'',Number(t.luggage)>0?`${Number(t.luggage)} bag${Number(t.luggage)===1?'':'s'}`:''].filter(Boolean);
   return `<div class="trip" id="trip-${i}"><div style="min-width:0;flex:1">
-    <button type="button" class="mzt-open" onclick="openTrip(${i})" aria-label="${esc(fmt(t.trip_date)+(t.pickup_time?' at '+String(t.pickup_time).slice(0,5):'')+', '+from+(to?' to '+String(to).split(',')[0]:'')+'. View trip details')}">
-    <span class="when" style="display:block">${fmt(t.trip_date)}${t.pickup_time?' · '+String(t.pickup_time).slice(0,5):''} ${pill(t.status)}</span>
+    <button type="button" class="mzt-open" onclick="openTrip(${i})" aria-label="${esc(fmt(t.trip_date)+(timeSast(t)?' at '+timeSast(t):'')+', '+from+(to?' to '+String(to).split(',')[0]:'')+'. View trip details')}">
+    <span class="when" style="display:block">${fmt(t.trip_date)}${timeSast(t)?' · '+timeSast(t):''} ${pill(t.status)}</span>
     <span class="route" style="display:block">${esc(from)}${to?' → '+esc(String(to).split(',')[0]):''}</span>
-    ${(t.stops||[]).map(st=>`<span class="route" style="display:block;font-size:12px;color:#8a8f98">➕ Extra ${st.kind==='pickup'?'pick-up':'drop-off'}: ${esc(String(st.address).split(',')[0])}</span>`).join('')}
+    ${tripStops(t).map(st=>`<span class="route" style="display:block;font-size:12px;color:#8a8f98">➕ Extra ${st.kind==='pickup'?'pick-up':'drop-off'}: ${esc(String(st.address).split(',')[0])}</span>`).join('')}
     ${load_.length?`<span class="mzt-chips">${load_.map(esc).join(' · ')}</span>`:''}
     <span class="mzt-more">Trip details ›</span>
     </button>
@@ -702,7 +707,7 @@ async function cancelTrip(i){
   const pickupMs=t.pickup_time?new Date(t.trip_date+'T'+t.pickup_time+'+02:00').getTime():null;
   const late=pickupMs!=null&&!isNaN(pickupMs)&&pickupMs-Date.now()<=60*60*1000;
   const warn=late?'<div class="mz-warn">⚠ Pickup is within the hour — cancelling now still uses <b>1 ride credit</b> (your driver is already committed).</div>':'';
-  const ok=await mzConfirm({title:'Cancel this trip?',body:'<b>'+fmt(t.trip_date)+(t.pickup_time?' · '+String(t.pickup_time).slice(0,5):'')+'</b><br>This can\'t be undone.'+warn,confirmLabel:'Cancel trip',cancelLabel:'Keep trip',danger:true});
+  const ok=await mzConfirm({title:'Cancel this trip?',body:'<b>'+fmt(t.trip_date)+(timeSast(t)?' · '+timeSast(t):'')+'</b><br>This can\'t be undone.'+warn,confirmLabel:'Cancel trip',cancelLabel:'Keep trip',danger:true});
   if(!ok)return;
   const r=await call({action:'trip_cancel',trip_id:t.id});
   if(r.error){mzToast(r.error,'err');return;}
@@ -738,9 +743,9 @@ function openTripChange(i){
   const cur={date:t.trip_date,time:t.pickup_time?String(t.pickup_time).slice(0,5):'',pick:t.pickup_address||'',drop:t.dropoff_address||'',pax:hasLoad?t.passengers:null,bags:hasLoad?(t.luggage||0):null};
   const st=Object.assign({},cur);
   let step='edit',err='',review=null,busy=false,loadBlocked=false;
-  const minDate=new Date(Date.now()+2*3600e3).toISOString().slice(0,10);
+  const minDate=window.MemberWhen?MemberWhen.sastToday(new Date(Date.now()+2*3600e3)):new Date(Date.now()+2*3600e3+2*36e5).toISOString().slice(0,10);
   const ov=document.createElement('div'); ov.className='mz-ov mz-bs mz-tc'; document.body.appendChild(ov);
-  const from=(t.pickup_address||'').split(',')[0], to=String(t.dropoff_address||t.airport_code||'').split(',')[0];
+  const from=(t.pickup_address||'').split(',')[0], to=String(tripDrop(t)||'').split(',')[0];
   const dirty=()=>Object.keys(cur).some(k=>String(cur[k])!==String(st[k]));
   const chg=(k)=>String(cur[k])!==String(st[k])?'<span class="tc-tag">Changed</span>':'';
   const stepper=(k,label,min,max)=>'<div class="tc-row"><div class="tc-rl" id="tc-l-'+k+'">'+label+' '+chg(k)+'</div><div class="tc-step" role="group" aria-labelledby="tc-l-'+k+'">'
@@ -751,7 +756,7 @@ function openTripChange(i){
     const err_html=err?'<div class="mz-warn tc-err" id="tc-err" role="alert">'+esc(err)+'</div>':'';
     if(step==='edit'){
       ov.innerHTML='<form class="mz-dlg tc" role="dialog" aria-modal="true" aria-labelledby="tc-t" novalidate>'
-        +'<div class="tc-hd"><div><div class="mz-dtitle" id="tc-t" tabindex="-1">Change trip</div><div class="tc-sub">'+esc(fmt(t.trip_date))+(cur.time?' · '+esc(cur.time):'')+' · '+esc(from)+(to?' → '+esc(to):'')+'</div></div><button type="button" class="tc-x" aria-label="Close">✕</button></div>'
+        +'<div class="tc-hd"><div><div class="mz-dtitle" id="tc-t" tabindex="-1">Change trip</div><div class="tc-sub">'+esc(fmt(t.trip_date))+(cur.time?' · '+esc(window.MemberWhen?MemberWhen.timeWithSast(cur.time):cur.time):'')+' · '+esc(from)+(to?' → '+esc(to):'')+'</div></div><button type="button" class="tc-x" aria-label="Close">✕</button></div>'
         +'<div class="tc-sec"><div class="tc-h">When '+((cur.date!==st.date||cur.time!==st.time)?'<span class="tc-tag">Changed</span>':'')+'</div>'
         +'<label class="lab" for="tc-date">Date</label><input type="date" id="tc-date" min="'+minDate+'" value="'+esc(st.date)+'">'
         +'<label class="lab" for="tc-time">Pick-up time</label><select id="tc-time">'+timeOptions(st.time)+'</select></div>'
@@ -903,7 +908,7 @@ function render(p,trips,places){
   // Trip-state: the next-trip card is tall, so trim redundant chrome to keep the
   // whole hub on one screen inside the WhatsApp in-app browser (JD, 3 Oct).
   document.body.classList.toggle('has-trip', !!next);
-  const daysTo=next?Math.ceil((new Date(next.trip_date+'T00:00:00')-new Date().setHours(0,0,0,0))/864e5):0;
+  const daysTo=next?(window.MemberWhen?MemberWhen.daysTo(next.trip_date):0):0;
   const isToday=next&&daysTo<=0;
   const isLive=next&&(next.status==='in_progress'||(isToday&&next.driver));
   const when=next?(next.status==='in_progress'?'ON THE ROAD':isToday?'Today':daysTo===1?'Tomorrow':'In '+daysTo+' days'):'';
@@ -967,9 +972,10 @@ function render(p,trips,places){
         <span style="background:#fff;color:var(--navy);padding:4px 11px;border-radius:999px;font-size:10.5px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.2)">${when}</span>
       </div>
       <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:6px 0 1px">
-        <span style="font-size:21px;font-weight:800;font-variant-numeric:tabular-nums">${fmt(next.trip_date)}${next.pickup_time?' · '+String(next.pickup_time).slice(0,5):''}</span>
+        <span style="font-size:21px;font-weight:800;font-variant-numeric:tabular-nums">${fmt(next.trip_date)}${timeSast(next)?' · '+timeSast(next):''}</span>
       </div>
-      <div style="font-size:12.5px;color:#dff2ef;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((next.pickup_address||'').split(',')[0])} → ${esc(String(next.dropoff_address||next.airport_code||'').split(',')[0])}</div>
+      <div style="font-size:12.5px;color:#dff2ef;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((next.pickup_address||'').split(',')[0])} → ${esc(String(tripDrop(next)||'').split(',')[0])}</div>
+      ${stopHint(next)?`<div style="font-size:12px;color:#dff2ef;margin-top:3px">${esc(stopHint(next))}${tripStops(next).length===1?': '+esc(String(tripStops(next)[0].address).split(',')[0]):''}</div>`:''}
       <span style="display:inline-block;background:rgba(255,255,255,.2);color:#fff;font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-top:6px">● ${statusLabel(next.status)}</span>
       <button type="button" class="heroDetails" onclick="openTrip(${nextIdx})" aria-label="View full trip details">Trip details ›</button>
       ${flightChip}
@@ -1053,10 +1059,10 @@ function render(p,trips,places){
       <div class="hint" style="margin:0 0 12px">It arrives as a PDF in your Milez Ahead chat within a few seconds.</div>
       <div class="stmt">
         ${stTrips.map((t,i)=>{
-          const from=(t.pickup_address||t.airport_code||'').split(',')[0];
-          const to=(t.dropoff_address||t.airport_code||'').split(',')[0];
+          const from=(t.pickup_address||'').split(',')[0];
+          const to=String(tripDrop(t)||'').split(',')[0];
           const cr=(t.status==='cancelled'&&!t.late_cancelled)?0:(t.credits_effective!=null?Number(t.credits_effective):1);
-          const stops=(t.stops||[]).length;
+          const stops=tripStops(t).length;
           // Why a trip cost more than the 1 base credit — so an extra credit on the
           // statement is never a mystery (JD, 4 Oct).
           const coverKm=(window._data&&window._data.cover_km)||50;
@@ -1166,7 +1172,7 @@ function openSec(k){
 }
 function bookAgain(i){
   const t=(window._data.trips||[])[i]; if(!t) return;
-  const q=new URLSearchParams({s:TOKEN,pick:t.pickup_address||'',drop:t.dropoff_address||t.airport_code||'',svc:t.service_type||''});
+  const q=new URLSearchParams({s:TOKEN,pick:t.pickup_address||'',drop:tripDrop(t)||'',svc:t.service_type||''});
   location.href='book.html?'+q.toString();
 }
 function icsEsc(x){return String(x||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');}
@@ -1182,10 +1188,10 @@ function gcalUrl(t){
   const [y,mo,d]=String(t.trip_date).split('-').map(Number);
   // local SAST wall clock + ctz (no DST), so Google applies the right zone; 2h block
   const stamp=(h,m)=>String(y)+_p2(mo)+_p2(d)+'T'+_p2(h)+_p2(m)+'00';
-  const from=String(t.pickup_address||'').split(',')[0], to=String(t.dropoff_address||t.airport_code||'').split(',')[0];
+  const from=String(t.pickup_address||'').split(',')[0], to=String(tripDrop(t)||'').split(',')[0];
   const lines=['Booking '+String(t.ref||'').replace(/^DRV-|^MUA-/,''),'Pick-up: '+(t.pickup_address||'')];
-  (t.stops||[]).forEach((s,k)=>{if(s&&s.address)lines.push('Extra stop '+(k+1)+': '+s.address);});
-  if(t.dropoff_address||t.airport_code)lines.push('Drop-off: '+(t.dropoff_address||t.airport_code));
+  tripStops(t).forEach((s,k)=>{if(s&&s.address)lines.push((window.MemberWhen?MemberWhen.stopKindLabel(s.kind):'Extra stop')+' '+(k+1)+': '+s.address);});
+  if(tripDrop(t))lines.push('Drop-off: '+tripDrop(t));
   if(t.driver&&t.driver.name)lines.push('Your driver: '+String(t.driver.name).split(' ')[0]);
   if(!hm)lines.push('Pick-up time to be confirmed.');
   if(t.tracking_token)lines.push('Track live: '+location.origin+'/track.html?token='+encodeURIComponent(t.tracking_token));
@@ -1332,9 +1338,9 @@ async function buildStatementDoc(){
   doc.setFontSize(9);
   let totCredits=0, totFare=0, shaded=false;
   trips.forEach(t=>{
-    const from=(t.pickup_address||t.airport_code||'').split(',')[0];
-    const to=(t.dropoff_address||t.airport_code||'').split(',')[0];
-    const stops=(t.stops||[]).length;
+    const from=(t.pickup_address||'').split(',')[0];
+    const to=String(tripDrop(t)||'').split(',')[0];
+    const stops=tripStops(t).length;
     const route=(from&&to)?`${from} to ${to}`:(from||to||'');
     const tripTxt=route+(stops?`  (+${stops} stop${stops>1?'':''}${stops>1?'s':''})`:'');
     const lines=doc.splitTextToSize(tripTxt, isMember?170:230).slice(0,2);

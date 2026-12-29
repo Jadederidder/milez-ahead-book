@@ -33,7 +33,7 @@
  * ──────────────────────────────────────────────────────────────────────── */
 
 // Bump this string on any change to force a clean cache swap on next load.
-const VERSION = 'mz-sw-v3-20261220';
+const VERSION = 'mz-sw-v4-20261229';
 const PRECACHE = `mz-precache-${VERSION}`;
 const RUNTIME = `mz-runtime-${VERSION}`;
 
@@ -49,6 +49,7 @@ const CORE = [
   '/driver.html',
   '/offline.html',
   '/manifest.webmanifest',
+  '/member-when.js',
   '/milez-icon-192.png',
   '/milez-icon-512.png',
 ];

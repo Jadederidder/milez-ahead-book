@@ -431,7 +431,7 @@ window.lookupFlight=async()=>{
     const known=air&&[...air.options].some(o=>o.value===fl.iata);
     if(known) air.value=fl.iata; // the flight is ground truth for the airport
     const airLabel=known?air.options[air.selectedIndex].text:(fl.airport_name?`${fl.airport_name} (${fl.iata})`:fl.iata);
-    const dstr=fl.date?new Date(fl.date+'T00:00:00+02:00').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'}):'';
+    const dstr=fl.date?new Date(fl.date+'T12:00:00Z').toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):'';
     let msg='',warn=false;
     if(fl.cancelled){ warn=true; msg=`⚠️ Flight <b>${fl.ident}</b> is showing as <b>cancelled</b> — please double-check before booking.`; }
     else if(direction==='arrival'){
@@ -829,9 +829,9 @@ window.renderReview=function(b){
     add('Airport', air);
   }
   let dateTxt=b.trip_date;
-  if(b.trip_date){ const dt=new Date(b.trip_date+'T00:00:00+02:00'); if(!isNaN(dt.getTime())) dateTxt=dt.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }
+  if(b.trip_date){ const dt=new Date(b.trip_date+'T12:00:00Z'); if(!isNaN(dt.getTime())) dateTxt=dt.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
   add('Date', dateTxt);
-  add('Pick-up time', b.pickup_time);
+  add('Pick-up time', b.pickup_time ? (String(b.pickup_time).slice(0,5) + ' SAST') : b.pickup_time);
   if(b.service_type==='airport'){
     if(b.direction==='departure') add('Pick-up', b.pickup_address);
     else add('Drop-off', b.dropoff_address);

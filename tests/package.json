@@ -3,7 +3,7 @@
   "private": true,
   "description": "Unit/component tests for the static member app. Lives in tests/ so the site root stays dependency-free for Cloudflare Pages.",
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run && TZ=Indian/Mauritius vitest run"
   },
   "devDependencies": {
     "jsdom": "^26.1.0",

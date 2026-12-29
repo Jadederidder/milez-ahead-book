@@ -74,7 +74,8 @@
   .rrow{display:flex;gap:12px;align-items:flex-start;position:relative;padding:6px 0}
   .rdot{width:14px;height:14px;border-radius:50%;flex:0 0 14px;margin-top:3px;z-index:1}
   .rdot.green{background:#22c55e}.rdot.red{background:#ef4444}
-  .rrow:first-child::after{content:'';position:absolute;left:6px;top:22px;bottom:-4px;border-left:2px dotted #c3c3d0}
+  .rrow:not(:last-child)::after{content:'';position:absolute;left:6px;top:22px;bottom:-4px;border-left:2px dotted #c3c3d0}
+  .rdot.via{background:var(--gold)}
   a.btn{display:block;text-align:center;text-decoration:none;background:var(--pop-grad);color:var(--navy);font-weight:800;padding:14px;border-radius:14px;margin-top:8px;box-shadow:0 6px 16px rgba(7,201,185,.32)}
   a.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid rgba(0,0,0,.12)}
   .foot{text-align:center;color:#737386;font-size:11px;margin-top:14px}
@@ -147,6 +148,7 @@
   <div id="sosBody"><h3>Alert the control room?</h3><p>We’ll immediately notify our team with your trip details and your driver’s live location. Only use this if you feel unsafe.</p></div>
   <div id="sosActs" class="acts"><button class="no" onclick="closeSos()">Cancel</button><button id="sosGo" class="go" onclick="sosConfirm()">Yes, alert them</button></div>
 </div></div>
+<script src="member-when.js"></script>
 <script>
 const EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const SOS_EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/track-sos';
@@ -172,7 +174,9 @@ if(TOKEN && /(^|[?&])token=/.test(location.search)){
 // Set MAPS_KEY to a Google Maps JS API browser key (restricted to this domain)
 // to embed the live map. While empty, the page falls back to the "open in Maps" link.
 const MAPS_KEY='AIzaSyAtZvXbiV8BhpC_6dENVYrxoNWdPJlwNiM';
-const fmt=t=>t?new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
+const fmt=t=>t?(window.MemberWhen?MemberWhen.fmtClock(t):''):'';
+const tripStops=d=>window.MemberWhen?MemberWhen.stopsOf(d):[];
+const stopHint=d=>window.MemberWhen?MemberWhen.compactStopHint(tripStops(d)):'';
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // wa.me link to a driver's own WhatsApp — digits only, SA leading 0 → 27.
 const waDriver=p=>{let d=String(p||'').replace(/\D/g,'');if(!d)return'';if(d[0]==='0')d='27'+d.slice(1);return'https://wa.me/'+d;};
@@ -226,7 +230,9 @@ function drawMap(d){
   const _started=(d.steps.find(s=>s.key==='started')||{}).done;
   const _live=d.driver&&d.driver.live&&d.driver.lat!=null&&d.driver.lng!=null;
   let req=null;
-  if(_started && d.route.pickup && d.route.dropoff){ req={origin:_live?{lat:d.driver.lat,lng:d.driver.lng}:d.route.pickup,destination:d.route.dropoff,travelMode:'DRIVING'}; }
+  const _stops=tripStops(d);
+  const _wps=window.MemberWhen?MemberWhen.dirWaypoints(_stops):[];
+  if(_started && d.route.pickup && d.route.dropoff){ req={origin:_live?{lat:d.driver.lat,lng:d.driver.lng}:d.route.pickup,destination:d.route.dropoff,travelMode:'DRIVING'}; if(_wps.length)req.waypoints=_wps; }
   else if(_live && d.route.pickup){ req={origin:{lat:d.driver.lat,lng:d.driver.lng},destination:d.route.pickup,travelMode:'DRIVING'}; }
   // Only (re)request the route when its inputs change — a phase switch flips the
   // destination (pickup→drop-off) so the cache key changes, and a moving live
@@ -255,20 +261,27 @@ function computeArrival(){
   const live=d.driver&&d.driver.live&&d.driver.lat!=null&&!st('arrived');
   const started=st('started');
   const req={destination:d.route.dropoff,travelMode:'DRIVING'};
-  if(started&&live){req.origin={lat:d.driver.lat,lng:d.driver.lng};}        // mid-trip: straight to drop-off
-  else if(live){req.origin={lat:d.driver.lat,lng:d.driver.lng};req.waypoints=[{location:d.route.pickup}];} // en route via pickup
-  else {req.origin=d.route.pickup;}                                          // scheduled: from pickup
+  const stopWps=window.MemberWhen?MemberWhen.dirWaypoints(tripStops(d)):[];
+  if(started&&live){req.origin={lat:d.driver.lat,lng:d.driver.lng}; if(stopWps.length)req.waypoints=stopWps;}        // mid-trip: via extra stops to drop-off
+  else if(live){req.origin={lat:d.driver.lat,lng:d.driver.lng};req.waypoints=[{location:d.route.pickup}].concat(stopWps);} // en route via pickup then extra stops
+  else {req.origin=d.route.pickup; if(stopWps.length)req.waypoints=stopWps;}                                          // scheduled: from pickup via extra stops
   routeIfChanged('arrival',req,(res,s)=>{
     if(s!=='OK'||!res.routes[0]) return;
     const secs=res.routes[0].legs.reduce((a,l)=>a+l.duration.value,0);
     let base=new Date();
-    if(!live&&!started&&d.pickupTime){const p=d.pickupTime.split(':');const t=new Date();t.setHours(+p[0],+p[1],0,0);if(t>base)base=t;}
+    if(!live&&!started&&d.pickupTime){
+      const pickup=window.MemberWhen?MemberWhen.pickupInstant(d.tripDate||MemberWhen.sastToday(), d.pickupTime):null;
+      if(pickup&&pickup>base)base=pickup;
+    }
     const arrive=new Date(base.getTime()+secs*1000);
-    const hh=String(arrive.getHours()).padStart(2,'0'),mm=String(arrive.getMinutes()).padStart(2,'0');
-    let txt='🏁 '+((live||started)?'Arriving':'Est. arrival')+' ~'+hh+':'+mm, cls='arrival';
-    if(d.appointmentTime){const a=d.appointmentTime.split(':');const appt=new Date(arrive);appt.setHours(+a[0],+a[1],0,0);const diff=Math.round((appt-arrive)/60000);
-      if(diff>=0) txt+=' · '+diff+' min before your '+d.appointmentTime+' appointment';
-      else {txt+=' · '+(-diff)+' min after your '+d.appointmentTime+' appointment';cls='arrival late';}
+    const clock=window.MemberWhen?MemberWhen.fmtClock(arrive):'';
+    let txt='🏁 '+((live||started)?'Arriving':'Est. arrival')+' ~'+clock+(clock?' SAST':''), cls='arrival';
+    if(d.appointmentTime){
+      const appt=window.MemberWhen?MemberWhen.pickupInstant(d.tripDate||MemberWhen.sastToday(arrive), d.appointmentTime):null;
+      if(appt){const diff=Math.round((appt-arrive)/60000);
+        if(diff>=0) txt+=' · '+diff+' min before your '+d.appointmentTime+' appointment';
+        else {txt+=' · '+(-diff)+' min after your '+d.appointmentTime+' appointment';cls='arrival late';}
+      }
     }
     const el=document.getElementById('arrivalEta'); if(el){el.className=cls;el.textContent=txt;el.style.display='inline-block';}
   });
@@ -332,8 +345,10 @@ function render(d){
     const stp=k=>(d.steps.find(s=>s.key===k)||{}).done;
     const showArrival=!d.cancelled&&!stp('complete');
     const showMeet=d.route.meetingPoint&&!d.cancelled&&!stp('started');
+    const extra=tripStops(d).map(s=>'<div class="rrow"><span class="rdot via"></span><div><div class="lbl">'+(window.MemberWhen?MemberWhen.stopKindLabel(s.kind):(s.kind==='pickup'?'Extra pick-up':'Extra drop-off'))+'</div><div class="val">'+esc(s.address)+'</div></div></div>').join('');
     route='<div class="card"><div class="route2">'+
       '<div class="rrow"><span class="rdot green"></span><div><div class="lbl">Pickup</div><div class="val">'+esc(d.route.pickup||'—')+'</div></div></div>'+
+      extra+
       '<div class="rrow"><span class="rdot red"></span><div><div class="lbl">Drop-off</div><div class="val">'+esc(d.route.dropoff||'—')+'</div></div></div>'+
     '</div>'+
       (showMeet?'<div class="mp"><span class="ic">📍</span><div><div class="lbl">Where to meet your driver</div><div class="val">'+esc(d.route.meetingPoint)+'</div></div></div>':'')+
@@ -341,7 +356,7 @@ function render(d){
       (!MAPS_KEY && d.route.mapsLink?'<a class="btn ghost" href="'+esc(d.route.mapsLink)+'" target="_blank" rel="noopener">🗺️ See the route'+(live?' & your driver':'')+'</a>':'')+
     '</div>';
   }
-  const when=(d.tripDate||'')+(d.pickupTime?' · '+d.pickupTime:'');
+  const when=(d.tripDate||'')+(d.pickupTime?' · '+d.pickupTime+' SAST':'');
   const st=k=>(d.steps.find(s=>s.key===k)||{}).done;
   const showEta=d.driver&&d.driver.live&&!st('arrived')&&!st('started')&&!d.cancelled;
   const etaChip=showEta?'<div id="eta" class="etachip"'+(_eta?'':' style="display:none"')+'>'+(_eta?'🛣️ ~'+esc(_eta)+' away':'')+'</div>':'';
@@ -355,7 +370,9 @@ function render(d){
     const r=d.receipt, rl=(k,v)=>'<div class="rl"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>';
     const receipt='<div class="card receipt"><div class="lbl">Trip receipt</div>'+
       rl('Reference',esc(d.ref))+(d.tripDate?rl('Date',esc(d.tripDate)):'')+
-      rl('From',esc(d.route.pickup||'—'))+rl('To',esc(d.route.dropoff||'—'))+
+      rl('From',esc(d.route.pickup||'—'))+
+      tripStops(d).map(s=>rl(window.MemberWhen?MemberWhen.stopKindLabel(s.kind):'Extra stop',esc(s.address))).join('')+
+      rl('To',esc(d.route.dropoff||'—'))+
       (d.driver&&d.driver.name?rl('Driver',esc(d.driver.name)):'')+
       (r.distanceKm!=null?rl('Distance',r.distanceKm+' km'):'')+
       (r.durationMin!=null?rl('Duration',r.durationMin+' min'):'')+

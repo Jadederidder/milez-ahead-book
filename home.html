@@ -146,11 +146,11 @@
   .primary.msg{background:var(--mz-teal)}
   .primary svg{width:20px;height:20px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
   /* next-trip row (idle, tappable → trip details) */
-  .nextrow{display:flex;align-items:center;gap:7px;width:100%;border:0;background:none;cursor:pointer;font:inherit;text-align:left;
+  .nextrow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;width:100%;border:0;background:none;cursor:pointer;font:inherit;text-align:left;
     padding:13px 4px 2px;margin-top:4px}
   .nextrow .nr-lead{font-size:13px;color:var(--mz-muted);flex:none}
   .nextrow .nr-when{font-weight:800;font-size:13px;color:var(--mz-ink);flex:none}
-  .nextrow .nr-dest{font-size:13px;color:var(--mz-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .nextrow .nr-dest{font-size:13px;color:var(--mz-muted);flex:1 1 100%;min-width:0;line-height:1.35}
   .nextrow .nr-chev{margin-left:auto;flex:none;width:30px;height:30px;border-radius:50%;background:#0A0E17;color:#fff;
     display:grid;place-items:center;font-size:20px;font-weight:800;line-height:1;box-shadow:0 2px 6px rgba(10,14,23,.3)}
   /* idle card footer: [Call driver] · [Install App] · [Message driver] */
@@ -317,6 +317,7 @@
   <div class="toast" id="toast"></div>
 </div>
 
+<script src="member-when.js"></script>
 <script>
 const FN='https://izslchhcavckowatgbel.supabase.co/functions/v1/client-profile';
 const TRACK='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
@@ -385,7 +386,7 @@ function upcoming(t){ if(!t||!t.trip_date)return false; if(['completed','cancell
   const d=new Date((t.trip_date)+'T'+((t.pickup_time||'23:59')).slice(0,5)+':00+02:00'); return d.getTime()>Date.now()-3*3600e3; }
 function pickNext(trips){ return (trips||[]).filter(upcoming).sort((a,b)=>
   (a.trip_date+(a.pickup_time||'')).localeCompare(b.trip_date+(b.pickup_time||'')))[0]||null; }
-function isToday(t){ if(!t)return false; const d=new Date(); const s=d.toISOString().slice(0,10); return t.trip_date===s; }
+function isToday(t){ return window.MemberWhen ? MemberWhen.isToday(t) : !!(t&&t.trip_date); }
 function hasDriver(t){ return !!(t&&t.driver&&t.driver.name); }
 // Show the live driver card only when the trip is genuinely active — never just
 // because a driver was pre-assigned hours ahead. Live when the trip is in
@@ -509,14 +510,21 @@ function hav(a,b){ if(!a||!b)return 1e9; const R=6371e3,r=x=>x*Math.PI/180;
   const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
   const s=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
   return 2*R*Math.asin(Math.sqrt(s)); }
+function latLngOf(p){ return p&&typeof p==='object'&&p.lat!=null&&p.lng!=null?{lat:Number(p.lat),lng:Number(p.lng)}:null; }
 function drawLive(d,fit){
   if(!_map||!d||_mapFailed)return;
-  const drv=d.driver||{}; const dest=d.route&&d.route.pickup;
-  if(dest){ // pickup pin (gold teardrop, white ring)
+  const drv=d.driver||{};
+  const started=d.tripStatus==='in_progress';
+  const pickup=d.route&&d.route.pickup;
+  const dropoff=d.route&&d.route.dropoff;
+  const dest=started&&dropoff?dropoff:pickup;
+  const destPos=latLngOf(dest)||latLngOf(pickup);
+  const stopWps=window.MemberWhen?MemberWhen.dirWaypoints(MemberWhen.stopsOf(d)):[];
+  if(destPos){ // pickup pin (gold teardrop, white ring)
     const pinIcon={path:'M 0,-1 C .55,-1 1,-.55 1,0 1,.55 .55,1 0,1 -.55,1 -1,.55 -1,0 -1,-.55 -.55,-1 0,-1 z',scale:8,
       fillColor:'#C3912F',fillOpacity:1,strokeColor:'#fff',strokeWeight:3};
-    if(!_pickupMarker)_pickupMarker=new google.maps.Marker({map:_map,position:dest,icon:pinIcon,zIndex:70,title:'Pickup'});
-    else _pickupMarker.setPosition(dest);
+    if(!_pickupMarker)_pickupMarker=new google.maps.Marker({map:_map,position:destPos,icon:pinIcon,zIndex:70,title:'Pickup'});
+    else _pickupMarker.setPosition(destPos);
   }
   if(drv.lat!=null&&drv.lng!=null){
     const pos={lat:drv.lat,lng:drv.lng};
@@ -529,10 +537,12 @@ function drawLive(d,fit){
     const moved=!_lastDrv||hav(_lastDrv,pos)>150;
     if(moved&&dest){ _lastDrv=pos;
       if(!_ds)_ds=new google.maps.DirectionsService();
-      _ds.route({origin:pos,destination:dest,travelMode:'DRIVING'},(res,s)=>{ if(s==='OK'&&res.routes[0])setRoute(res.routes[0].overview_path); });
+      const req={origin:pos,destination:dest,travelMode:'DRIVING'};
+      if(started&&stopWps.length)req.waypoints=stopWps;
+      _ds.route(req,(res,s)=>{ if(s==='OK'&&res.routes[0])setRoute(res.routes[0].overview_path); });
     }
-    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(dest)b.extend(dest); if(_me)b.extend(_me); _map.fitBounds(b,{top:60,bottom:240,left:50,right:50}); }
-  } else if(dest&&fit){ _map.panTo(dest); _map.setZoom(14); }
+    if(fit){ const b=new google.maps.LatLngBounds(); b.extend(pos); if(destPos)b.extend(destPos); if(_me)b.extend(_me); _map.fitBounds(b,{top:60,bottom:240,left:50,right:50}); }
+  } else if(destPos&&fit){ _map.panTo(destPos); _map.setZoom(14); }
   placeMe();  // keep the member's own "you are here" pin on the map during the trip too
 }
 
@@ -563,18 +573,14 @@ function normLive(d){
   const dv=d.driver||{};
   return { driver:{ name:dv.name, phone:dv.phone, photo:dv.photo, reg:dv.reg,
       vehicle:dv.vehicleDesc||dv.vehicle, rating:dv.rating, ratingCount:dv.ratingCount, lat:dv.lat, lng:dv.lng, live:dv.live },
-    route:d.route||{}, eta:d.eta, status:d.statusLabel||'', cancelled:d.cancelled };
+    route:d.route||{}, eta:d.eta, status:d.statusLabel||'', tripStatus:d.status||'', cancelled:d.cancelled, stops:(d.route&&d.route.stops)||d.stops||[] };
 }
 
 /* ---------- labels ---------- */
-function whenShort(t){ const d=new Date(t.trip_date+'T'+((t.pickup_time||'12:00')).slice(0,5)+':00+02:00');
-  const today=new Date();
-  const hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
-  if(d.toDateString()===today.toDateString())return 'Today '+hh+':'+mm;
-  if(d.toDateString()===new Date(Date.now()+864e5).toDateString())return 'Tomorrow '+hh+':'+mm;
-  return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short'})+' '+hh+':'+mm; }
-function destLabel(t){ if(t.airport_code)return (t.direction==='to_airport'?'To ':'From ')+t.airport_code+' Airport';
-  const a=t.dropoff_address||t.pickup_address||'Your trip'; return a.split(',')[0]; }
+function whenShort(t){ return window.MemberWhen ? MemberWhen.whenShort(t) : ''; }
+function destLabel(t){ return window.MemberWhen ? MemberWhen.destLabel(t) : ((t&& (t.dropoff_address||t.pickup_address))||'Your trip').split(',')[0]; }
+function tripStops(t){ return window.MemberWhen ? MemberWhen.stopsOf(t) : ((t&&t.stops)||[]); }
+function stopHint(t){ return window.MemberWhen ? MemberWhen.compactStopHint(tripStops(t)) : ''; }
 
 /* ---------- live status pill ---------- */
 function renderPills(){
@@ -593,10 +599,11 @@ function renderNextRow(){
   if(_state!=='idle')return;
   const nx=(_data?pickNext(_data.trips):null)||(PREVIEW?DEMO_NEXT:null);
   if(!nx)return;
+  const hint=stopHint(nx);
   n.innerHTML=`<button class="nextrow" onclick="openNextTrip()">
     <span class="nr-lead">Next trip ·</span>
     <span class="nr-when">${esc(whenShort(nx))}</span>
-    <span class="nr-dest">→ ${esc(destLabel(nx))}</span>
+    <span class="nr-dest">→ ${esc(destLabel(nx))}${hint?' · '+esc(hint):''}</span>
     <span class="nr-chev">›</span></button>`;
 }
 
@@ -684,10 +691,14 @@ function openNextTrip(){
   const paxN=nx.passengers, bagsN=nx.luggage;
   const bagTxt=n(bagsN)?(bagsN+' bag'+(Number(bagsN)===1?'':'s')+(nx.luggage_size?(' · '+String(nx.luggage_size).replace(/_/g,' ')):'')):'';
   const flightTxt=n(nx.flight_number)?(String(nx.flight_number)+(nx.flight_status?(' · '+nx.flight_status):'')):'';
+  const dropTxt=window.MemberWhen?MemberWhen.dropoffLabel(nx):(nx.dropoff_address||'Your destination');
+  const pickTxt=window.MemberWhen?MemberWhen.pickupLabel(nx):(nx.pickup_address||'Your pick-up');
+  const stopRows=tripStops(nx).map(s=>trRow(pin, window.MemberWhen?MemberWhen.stopKindLabel(s.kind):(s.kind==='pickup'?'Extra pick-up':'Extra drop-off'), s.address)).join('');
   const rows=[
     trRow(clock,'When',whenShort(nx)),
-    trRow(pin,'Pick-up',nx.pickup_address||'Your pick-up'),
-    trRow(flag,'Drop-off',nx.airport_code?(nx.airport_code+' Airport'):(nx.dropoff_address||'Your destination')),
+    trRow(pin,'Pick-up',pickTxt),
+    stopRows,
+    trRow(flag,'Drop-off',dropTxt),
     flightTxt?trRow(plane,'Flight',flightTxt):'',
     n(paxN)?trRow(pax,'Passengers',paxN+' passenger'+(Number(paxN)===1?'':'s')):'',
     bagTxt?trRow(bagI,'Bags',bagTxt):'',
@@ -753,9 +764,10 @@ function stopPoll(){ if(_timer){clearInterval(_timer);_timer=null;} }
 const DEMO_LIVE={ driver:{name:'Desigan Naidoo',phone:CALL,reg:'CA 418-592',vehicle:'Mercedes-Benz E-Class · Obsidian',
   rating:4.9,ratingCount:212,lat:SA_CENTER.lat+0.012,lng:SA_CENTER.lng-0.008,live:true},
   route:{pickup:SA_CENTER}, eta:'8 min away', status:'Desigan is on the way to you' };
-const DEMO_NEXT={ trip_date:new Date(Date.now()+864e5).toISOString().slice(0,10), pickup_time:'18:45',
-  airport_code:'CPT', direction:'to_airport', pickup_address:'Home', dropoff_address:'Cape Town International', status:'confirmed',
+const DEMO_NEXT={ trip_date:window.MemberWhen?MemberWhen.sastToday(new Date(Date.now()+864e5)):new Date(Date.now()+864e5+2*36e5).toISOString().slice(0,10), pickup_time:'18:45',
+  airport_code:'CPT', direction:'departure', pickup_address:'Home', dropoff_address:'Cape Town International Airport (CPT)', status:'confirmed',
   passengers:2, luggage:3, luggage_size:'large', flight_number:'BA 6234', ref:'MA-2048',
+  stops:[{kind:'pickup',address:'9 Galahad St, Claremont'}],
   driver:{name:'Desigan Naidoo',phone:CALL} };
 
 /* ---------- nav ---------- */

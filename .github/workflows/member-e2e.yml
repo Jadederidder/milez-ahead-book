@@ -1,7 +1,7 @@
 name: member-app e2e (mobile overflow guard)
 on:
   pull_request:
-    paths: ['profile.html', 'member-*.js', 'member-*.css', 'gift.html', 'e2e/**', '.github/workflows/member-e2e.yml']
+    paths: ['profile.html', 'home.html', 'track.html', 'member-*.js', 'member-*.css', 'gift.html', 'e2e/**', '.github/workflows/member-e2e.yml']
 permissions:
   contents: read
 jobs:
