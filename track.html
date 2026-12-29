@@ -112,6 +112,8 @@
   .tiprow{display:flex;gap:8px;justify-content:center;margin-top:15px;flex-wrap:wrap}
   .tip{border:1.5px solid rgba(0,0,0,.12);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;color:var(--navy)}
   .tip.on{background:var(--pop);color:var(--navy);border-color:var(--pop)}
+  a.btn[aria-disabled="true"]{opacity:.65;pointer-events:none}
+  .tip-note{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45;text-align:center}
   .rcmt{width:100%;border:1px solid rgba(0,0,0,.12);border-radius:12px;padding:11px;font-size:14px;margin-top:13px;font-family:inherit;resize:vertical}
   .receipt .rl{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.05);font-size:14px}
   .receipt .rl:last-of-type{border-bottom:none}
@@ -150,6 +152,7 @@
 </div></div>
 <script src="member-when.js"></script>
 <script src="member-contact.js"></script>
+<script src="member-tip.js"></script>
 <script>
 const EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const SOS_EDGE='https://izslchhcavckowatgbel.supabase.co/functions/v1/track-sos';
@@ -184,7 +187,8 @@ const MC=window.MemberContact;
 const waDriver=p=>{ if(MC)return MC.waDriver(p); let d=String(p||'').replace(/\D/g,''); if(!d)return''; if(d[0]==='0')d='27'+d.slice(1); return 'https://wa.me/'+d; };
 const isMasked=(...src)=>MC?MC.isMasked.apply(MC,src):false;
 const msgHref=(opts)=>MC?MC.messageHref(opts):waDriver(opts&&opts.phone);
-let _map,_dirR,_drvMarker,_mapsReady,_last,_eta=null,_timer,_myRating=0,_myTip=null;
+let _map,_dirR,_drvMarker,_mapsReady,_last,_eta=null,_timer,_myRating=0,_myTip=null,_tipBusy=false,_ratingSaved=false;
+const MT=window.MemberTip;
 // --- Directions cost control -------------------------------------------------
 // Directions is a paid Google Maps SKU. This page re-polls the trip every 12s,
 // and it used to re-request Directions on EVERY poll — the route polyline, the
@@ -389,15 +393,7 @@ function render(d){
       (r.durationMin!=null?rl('Duration',r.durationMin+' min'):'')+
       (r.fare!=null?rl('Fare','R'+r.fare.toFixed(2)):'')+
       '<a class="btn ghost" href="#" onclick="window.print();return false" style="margin-top:14px">🧾 Save / print receipt</a></div>';
-    const tipName=(d.driver&&d.driver.name)?esc(d.driver.name.split(/\s+/)[0]):'your driver';
-    const rate='<div class="card rate" id="rateCard"><div class="lbl">How was your trip?</div>'+
-      '<div class="ratestars" id="stars">'+[1,2,3,4,5].map(n=>'<span data-n="'+n+'" onclick="setRating('+n+')">★</span>').join('')+'</div>'+
-      '<div style="text-align:center;font-size:13px;color:var(--muted);margin-top:16px;font-weight:600">Add a tip for '+tipName+'?</div>'+
-      '<div class="tiprow" id="tiprow">'+[50,100,200,300,500].map(t=>'<button class="tip" data-t="'+t+'" onclick="setTip('+t+')">R'+t+'</button>').join('')+'<button class="tip" data-t="-1" onclick="setTip(-1)">Custom</button><button class="tip" data-t="0" onclick="setTip(0)">No tip</button></div>'+
-      '<input id="tipCustom" type="number" inputmode="numeric" min="1" placeholder="Enter tip amount (R)" style="display:none;width:100%;margin-top:10px;padding:11px 13px;border:1.5px solid rgba(0,0,0,.14);border-radius:10px;font-size:14px;box-sizing:border-box" oninput="onCustomTip(this.value)">'+
-      '<textarea class="rcmt" id="rcmt" placeholder="Tell us about your driver (optional)"></textarea>'+
-      '<div id="rateErr" style="display:none;color:#c0392b;font-size:12.5px;margin-top:8px"></div>'+
-      '<a class="btn" href="#" onclick="submitRating(event)" style="margin-top:12px">Submit rating</a></div>';
+    const rate=rateCardHtml(d);
     const rb=d.rebook||{}, p=new URLSearchParams();
     if(rb.name)p.set('name',rb.name); if(rb.phone)p.set('phone',rb.phone);
     if(rb.from)p.set('pickup',rb.from); if(rb.to)p.set('dropoff',rb.to);
@@ -427,7 +423,17 @@ function render(d){
   const slot=document.getElementById('mapslot');
   if(slot&&mc){ slot.replaceWith(mc); if(_map&&window.google) google.maps.event.trigger(_map,'resize'); }
   _last=d; drawMap(d);
+  restoreTipUi();
 }
+window.addEventListener('pageshow', function(){
+  if(!_last||!document.getElementById('rateCard'))return;
+  const tip=tipState(_last);
+  if(tip.state==='paid')return;
+  const local=MT?MT.loadLocal(TOKEN):null;
+  if((_ratingSaved||(local&&local.ratingSaved)||tip.state==='in_progress') && document.getElementById('rateGo')){
+    _tipBusy=false; restoreTipUi();
+  }
+});
 async function tick(){
   if(!TOKEN){render(null);return;}
   try{
@@ -439,40 +445,158 @@ async function tick(){
     if(d&&(d.steps||[]).some(s=>s.key==='complete'&&s.done)&&_timer){clearInterval(_timer);_timer=null;}
   }catch(e){}
 }
+function driverFirst(d){
+  return MT?MT.firstName(d&&d.driver&&d.driver.name):(((d&&d.driver&&d.driver.name)||'').trim().split(/\s+/)[0]||'your driver');
+}
+function tipState(d){ return MT?MT.readTip(d):{state:'none',amount:null}; }
+function payLabel(){ return MT?MT.payLabel(_myTip):(_myTip>0?('Pay R'+_myTip+' tip'):'Submit rating'); }
+function refreshPayBtn(){
+  const a=document.getElementById('rateGo'); if(!a||_tipBusy)return;
+  a.textContent=payLabel();
+}
+function tipPicksHtml(){
+  return '<div class="tiprow" id="tiprow">'+[50,100,200,300,500].map(t=>'<button class="tip" data-t="'+t+'" onclick="setTip('+t+')">R'+t+'</button>').join('')+'<button class="tip" data-t="-1" onclick="setTip(-1)">Custom</button><button class="tip" data-t="0" onclick="setTip(0)">No tip</button></div>'+
+    '<input id="tipCustom" type="number" inputmode="numeric" min="1" placeholder="Enter tip amount (R)" style="display:none;width:100%;margin-top:10px;padding:11px 13px;border:1.5px solid rgba(0,0,0,.14);border-radius:10px;font-size:14px;box-sizing:border-box" oninput="onCustomTip(this.value)">';
+}
+function paidThankYouHtml(amount, driver){
+  const amt=amount?('R'+amount+' '):'';
+  return '<div class="card rate" id="rateCard"><div class="lbl">Thank you</div>'+
+    '<div class="headline" style="font-size:18px;margin-top:6px">Your '+amt+'tip is on its way to '+esc(driver)+'</div>'+
+    '<p class="muted" style="margin-top:6px">Thank you for looking after '+esc(driver)+'.</p></div>';
+}
+function rateCardHtml(d){
+  const driver=driverFirst(d);
+  const tip=tipState(d);
+  const local=MT?MT.loadLocal(TOKEN):null;
+  if(local&&local.ratingSaved){ _ratingSaved=true; if(local.rating)_myRating=local.rating; if(local.amount)_myTip=local.amount; }
+  if(tip.state==='paid') return paidThankYouHtml(tip.amount|| (local&&local.amount) || 0, driver);
+  if(_ratingSaved || tip.state==='in_progress'){
+    const amt=_myTip||tip.amount||0;
+    if(amt) _myTip=amt;
+    return '<div class="card rate" id="rateCard"><div class="lbl">Thank you</div>'+
+      '<div class="headline" style="font-size:18px;margin-top:6px">Your rating is saved</div>'+
+      '<p class="tip-note">Finish the tip for '+esc(driver)+' — one tap retries checkout. Your rating stays as it is.</p>'+
+      '<div style="text-align:center;font-size:13px;color:var(--muted);margin-top:16px;font-weight:600">Add a tip for '+esc(driver)+'?</div>'+
+      tipPicksHtml()+
+      '<div id="rateErr" style="display:none;color:#c0392b;font-size:12.5px;margin-top:8px"></div>'+
+      '<a class="btn" id="rateGo" href="#" onclick="submitRating(event)" style="margin-top:12px">'+esc(payLabel())+'</a></div>';
+  }
+  return '<div class="card rate" id="rateCard"><div class="lbl">How was your trip?</div>'+
+    '<div class="ratestars" id="stars">'+[1,2,3,4,5].map(n=>'<span data-n="'+n+'" onclick="setRating('+n+')">★</span>').join('')+'</div>'+
+    '<div style="text-align:center;font-size:13px;color:var(--muted);margin-top:16px;font-weight:600">Add a tip for '+esc(driver)+'?</div>'+
+    tipPicksHtml()+
+    '<textarea class="rcmt" id="rcmt" placeholder="Tell us about your driver (optional)"></textarea>'+
+    '<div id="rateErr" style="display:none;color:#c0392b;font-size:12.5px;margin-top:8px"></div>'+
+    '<a class="btn" id="rateGo" href="#" onclick="submitRating(event)" style="margin-top:12px">Submit rating</a></div>';
+}
+function restoreTipUi(){
+  if(_myRating) document.querySelectorAll('#stars span').forEach(s=>s.classList.toggle('on',Number(s.dataset.n)<=_myRating));
+  if(_myTip>0){
+    const btn=document.querySelector('#tiprow .tip[data-t="'+_myTip+'"]');
+    if(btn) setTip(_myTip);
+    else {
+      const custom=document.querySelector('#tiprow .tip[data-t="-1"]');
+      if(custom){ setTip(-1); const ci=document.getElementById('tipCustom'); if(ci){ci.value=String(_myTip); onCustomTip(_myTip);} }
+    }
+  }
+  refreshPayBtn();
+}
 function setRating(n){_myRating=n;document.querySelectorAll('#stars span').forEach(s=>s.classList.toggle('on',Number(s.dataset.n)<=n));}
 function setTip(t){
   const ci=document.getElementById('tipCustom');
   if(t===-1){ if(ci){ci.style.display='block';ci.focus();} _myTip=Math.max(0,Math.floor(Number(ci&&ci.value)||0)); }
   else { if(ci)ci.style.display='none'; _myTip=t; }
   document.querySelectorAll('#tiprow .tip').forEach(b=>b.classList.toggle('on',Number(b.dataset.t)===t));
+  refreshPayBtn();
 }
-function onCustomTip(v){ _myTip=Math.max(0,Math.floor(Number(v)||0)); }
+function onCustomTip(v){ _myTip=Math.max(0,Math.floor(Number(v)||0)); refreshPayBtn(); }
 function rateErr(msg){ const el=document.getElementById('rateErr'); if(el){el.textContent=msg;el.style.display=msg?'block':'none';} }
-async function submitRating(e){
-  if(e)e.preventDefault();
-  if(!_myRating){rateErr('Please tap a star to rate your trip.');return;}
-  rateErr('');
-  const cmt=(document.getElementById('rcmt')||{}).value||'';
-  const payload={token:TOKEN,rating:_myRating,comment:cmt}; if(_myTip)payload.tip=_myTip;
+function setPayProgress(on){
+  const a=document.getElementById('rateGo');
+  if(!a)return;
+  if(on){ a.setAttribute('aria-disabled','true'); a.textContent=_myTip>0?'Opening checkout…':'Saving rating…'; }
+  else { a.removeAttribute('aria-disabled'); a.textContent=payLabel(); }
+}
+function showCheckoutHop(url){
+  const card=document.getElementById('rateCard'); if(!card)return;
+  const chrome=MT?MT.chromeIntent(url):url;
+  card.innerHTML='<div class="lbl">Pay your tip</div>'+
+    '<div class="headline" style="font-size:18px;margin-top:6px">Pay R'+_myTip+' tip</div>'+
+    '<p class="tip-note">Google Pay needs Chrome. Open checkout there, or pay by card in this window.</p>'+
+    '<a class="btn" id="tipChrome" href="'+esc(chrome)+'">Open checkout in Chrome</a>'+
+    '<a class="btn ghost" id="tipCard" href="'+esc(url)+'">Pay by card in this window</a>'+
+    '<a class="btn ghost" href="#" onclick="retryTip(event)">Back</a>';
+}
+function showTipRetry(msg){
+  _tipBusy=false;
+  const card=document.getElementById('rateCard'); if(!card||!_last)return;
+  _ratingSaved=true;
+  card.outerHTML=rateCardHtml(_last);
+  restoreTipUi();
+  rateErr(msg||'Checkout did not finish. Tap to retry the tip — your rating is already saved.');
+}
+async function startTipCheckout(){
   const card=document.getElementById('rateCard');
   try{
-    const r=await fetch(FEEDBACK_EDGE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    const j=await r.json().catch(()=>({}));
-    if(!(r.ok&&j.ok)){rateErr('Could not submit just yet, please try again.');return;}
+    const tr=await fetch(TIP_EDGE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,amount:_myTip})});
+    const tj=await tr.json().catch(()=>({}));
+    const parsed=MT?MT.parseInit(tr.status,tj):(tr.ok&&tj.ok&&tj.authorization_url?{kind:'checkout',url:tj.authorization_url}: {kind:'error'});
+    if(parsed.kind==='paid'){
+      if(card)card.outerHTML=paidThankYouHtml((parsed.tip&&parsed.tip.amount)||_myTip, driverFirst(_last||{}));
+      return;
+    }
+    let url=parsed.url||'';
+    if(!url){
+      const local=MT?MT.loadLocal(TOKEN):null;
+      if(local&&local.checkoutUrl) url=local.checkoutUrl;
+    }
+    if(url){
+      if(MT)MT.saveLocal(TOKEN,{ratingSaved:true,rating:_myRating,amount:_myTip,checkoutUrl:url});
+      if(MT&&MT.isWhatsAppAndroid(navigator.userAgent)){ showCheckoutHop(url); _tipBusy=false; return; }
+      location.href=url; return;
+    }
+    showTipRetry(parsed.kind==='in_progress'
+      ? 'A tip payment is already in progress. Tap to retry — your rating is already saved.'
+      : 'We couldn’t open the tip checkout just now. Tap to retry — your rating is already saved.');
+  }catch(_){
+    showTipRetry('We couldn’t open the tip checkout just now. Tap to retry — your rating is already saved.');
+  }
+}
+async function retryTip(e){
+  if(e)e.preventDefault();
+  if(_tipBusy)return;
+  if(!(_myTip>0)){ rateErr('Choose a tip amount to continue.'); return; }
+  _tipBusy=true; setPayProgress(true);
+  await startTipCheckout();
+}
+async function submitRating(e){
+  if(e)e.preventDefault();
+  if(_tipBusy)return;
+  if(!_ratingSaved && !_myRating){rateErr('Please tap a star to rate your trip.');return;}
+  rateErr('');
+  const cmt=(document.getElementById('rcmt')||{}).value||'';
+  const card=document.getElementById('rateCard');
+  _tipBusy=true; setPayProgress(true);
+  try{
+    if(!_ratingSaved){
+      const payload={token:TOKEN,rating:_myRating,comment:cmt}; if(_myTip)payload.tip=_myTip;
+      const r=await fetch(FEEDBACK_EDGE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const j=await r.json().catch(()=>({}));
+      if(!(r.ok&&j.ok)){ _tipBusy=false; setPayProgress(false); rateErr('Could not submit just yet, please try again.'); return; }
+      _ratingSaved=true;
+      if(MT)MT.saveLocal(TOKEN,{ratingSaved:true,rating:_myRating,amount:_myTip||0,comment:cmt});
+    } else if(MT) {
+      MT.saveLocal(TOKEN,{ratingSaved:true,rating:_myRating,amount:_myTip||0});
+    }
     // Rating is saved. If they chose a tip, take them to secure Paystack checkout
     // — the tip only reaches the driver once that payment clears.
     if(_myTip>0){
-      if(card)card.innerHTML='<div class="lbl">Thank you</div><div class="headline" style="font-size:18px;margin-top:6px">🙏 Thanks for the '+_myRating+'★</div><p class="muted" style="margin-top:6px">Taking you to secure checkout for your R'+_myTip+' tip…</p>';
-      try{
-        const tr=await fetch(TIP_EDGE,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,amount:_myTip})});
-        const tj=await tr.json().catch(()=>({}));
-        if(tr.ok&&tj.ok&&tj.authorization_url){location.href=tj.authorization_url;return;}
-      }catch(_){}
-      if(card)card.innerHTML='<div class="lbl">Thank you</div><div class="headline" style="font-size:18px;margin-top:6px">🙏 Thanks for the '+_myRating+'★</div><p class="muted" style="margin-top:6px">Your rating is saved. We couldn’t open the tip checkout just now — reopen this page to try the tip again.</p>';
+      if(card)card.innerHTML='<div class="lbl">Thank you</div><div class="headline" style="font-size:18px;margin-top:6px">Opening checkout…</div><p class="muted" style="margin-top:6px">Taking you to secure checkout for your R'+_myTip+' tip…</p>';
+      await startTipCheckout();
       return;
     }
     if(card)card.innerHTML='<div class="lbl">Thank you</div><div class="headline" style="font-size:18px;margin-top:6px">🙏 Thanks for the '+_myRating+'★</div><p class="muted" style="margin-top:6px">Your feedback keeps Milez Ahead world-class.</p>';
-  }catch(_){rateErr('Could not submit just yet, please try again.');}
+  }catch(_){ _tipBusy=false; setPayProgress(false); rateErr('Could not submit just yet, please try again.'); }
 }
 function shareTrip(e){
   if(e)e.preventDefault();

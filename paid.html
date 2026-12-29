@@ -24,6 +24,7 @@
   .trip .v{color:var(--ink);font-weight:600;flex:1}
   .btn{display:inline-block;margin-top:20px;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:14px 20px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;width:100%}
   .btn:hover{background:#0c6544}
+  .btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--line);margin-top:10px}
   .foot{margin-top:16px;font-size:12px;color:var(--muted)}
 </style>
 </head>
@@ -33,18 +34,22 @@
     <div class="mark" aria-hidden="true">
       <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>
-    <h1>Thank you — your trip is confirmed</h1>
-    <p>Your payment has been received. A Milez Ahead controller will confirm your driver and vehicle shortly.</p>
+    <h1 id="paidTitle">Thank you — your trip is confirmed</h1>
+    <p id="paidLead">Your payment has been received. A Milez Ahead controller will confirm your driver and vehicle shortly.</p>
     <div id="detail"></div>
     <a class="btn" id="wa" href="https://wa.me/27799722798">Return to WhatsApp</a>
     <p class="foot">Milez Ahead · Executive Travel Concierge</p>
   </div>
+<script src="member-tip.js"></script>
 <script>
 const FN = 'https://izslchhcavckowatgbel.supabase.co/functions/v1/pay-link';
+const TRACK = 'https://izslchhcavckowatgbel.supabase.co/functions/v1/track';
 const WA = 'https://wa.me/27799722798';
 const params = new URLSearchParams(location.search);
 const token = params.get('t') || params.get('token') || '';
 const detail = document.getElementById('detail');
+const MT = window.MemberTip;
+const TIP_RETURN = MT ? MT.isTipReturn(params) : (params.get('kind') === 'tip');
 
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
@@ -72,6 +77,66 @@ function tripDetails(d){
   return html;
 }
 
+function setCopy(title, lead){
+  const h = document.getElementById('paidTitle');
+  const p = document.getElementById('paidLead');
+  if (h) h.textContent = title;
+  if (p) p.textContent = lead;
+}
+
+function tipThankYou(amount, driver){
+  const who = driver || 'your driver';
+  const amt = amount ? ('R' + amount + ' ') : '';
+  setCopy('Thank you for the ' + amt + 'tip', 'Your tip is on its way to ' + who + '.');
+  document.title = 'Milez Ahead — Tip received';
+  let html = '';
+  if (amount) html += `<div class="amt-label">Tip paid</div><div class="amt">R${Number(amount).toFixed(0)}</div>`;
+  html += `<div class="trip"><div class="row"><span class="k">Driver</span><span class="v">${esc(who)}</span></div></div>`;
+  detail.innerHTML = html;
+  const back = document.createElement('a');
+  back.className = 'btn ghost';
+  back.href = MT ? MT.trackUrl(token) : ('track.html?token=' + encodeURIComponent(token));
+  back.textContent = 'Back to your trip';
+  const wa = document.getElementById('wa');
+  if (wa && wa.parentNode) wa.parentNode.insertBefore(back, wa.nextSibling);
+}
+
+function tipPending(){
+  setCopy('Your tip payment is being confirmed', 'This can take a moment. You can return to your trip — we will show the tip there once the card is captured.');
+  document.title = 'Milez Ahead — Confirming tip';
+  const back = document.createElement('a');
+  back.className = 'btn ghost';
+  back.href = MT ? MT.trackUrl(token) : ('track.html?token=' + encodeURIComponent(token));
+  back.textContent = 'Back to your trip';
+  const wa = document.getElementById('wa');
+  if (wa && wa.parentNode) wa.parentNode.insertBefore(back, wa.nextSibling);
+}
+
+async function readTrack(){
+  const r = await fetch(TRACK + '?token=' + encodeURIComponent(token), { cache: 'no-store' });
+  if (!r.ok) return null;
+  return r.json();
+}
+
+// Tip return: webhook may lag. Re-check briefly and claim success only when track says paid.
+async function confirmTip(){
+  setCopy('Confirming your tip…', 'Please wait while we confirm the payment.');
+  document.title = 'Milez Ahead — Confirming tip';
+  if (!token) { tipPending(); return; }
+  let last = null;
+  for (let i = 0; i < 6; i++) {
+    try { last = await readTrack(); } catch (e) { last = null; }
+    const tip = MT ? MT.readTip(last) : { state: 'none', amount: null };
+    if (tip.state === 'paid') {
+      const driver = MT ? MT.firstName(last && last.driver && last.driver.name) : 'your driver';
+      tipThankYou(tip.amount, driver);
+      return;
+    }
+    await new Promise(function (resolve) { setTimeout(resolve, 1500); });
+  }
+  tipPending();
+}
+
 // The confirmation above stands on its own. Enrich it with trip context when resolvable.
 async function enrich(){
   if (!token) return;
@@ -83,7 +148,9 @@ async function enrich(){
     if (html) detail.innerHTML = html;
   } catch (e) { /* leave the plain confirmation in place */ }
 }
-enrich();
+
+if (TIP_RETURN) confirmTip();
+else enrich();
 </script>
 </body>
 </html>
