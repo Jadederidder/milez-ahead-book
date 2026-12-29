@@ -393,7 +393,7 @@ function render(d){
     const rate='<div class="card rate" id="rateCard"><div class="lbl">How was your trip?</div>'+
       '<div class="ratestars" id="stars">'+[1,2,3,4,5].map(n=>'<span data-n="'+n+'" onclick="setRating('+n+')">★</span>').join('')+'</div>'+
       '<div style="text-align:center;font-size:13px;color:var(--muted);margin-top:16px;font-weight:600">Add a tip for '+tipName+'?</div>'+
-      '<div class="tiprow" id="tiprow">'+[50,100,200,500].map(t=>'<button class="tip" data-t="'+t+'" onclick="setTip('+t+')">R'+t+'</button>').join('')+'<button class="tip" data-t="-1" onclick="setTip(-1)">Custom</button><button class="tip" data-t="0" onclick="setTip(0)">No tip</button></div>'+
+      '<div class="tiprow" id="tiprow">'+[50,100,200,300,500].map(t=>'<button class="tip" data-t="'+t+'" onclick="setTip('+t+')">R'+t+'</button>').join('')+'<button class="tip" data-t="-1" onclick="setTip(-1)">Custom</button><button class="tip" data-t="0" onclick="setTip(0)">No tip</button></div>'+
       '<input id="tipCustom" type="number" inputmode="numeric" min="1" placeholder="Enter tip amount (R)" style="display:none;width:100%;margin-top:10px;padding:11px 13px;border:1.5px solid rgba(0,0,0,.14);border-radius:10px;font-size:14px;box-sizing:border-box" oninput="onCustomTip(this.value)">'+
       '<textarea class="rcmt" id="rcmt" placeholder="Tell us about your driver (optional)"></textarea>'+
       '<div id="rateErr" style="display:none;color:#c0392b;font-size:12.5px;margin-top:8px"></div>'+
