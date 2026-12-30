@@ -523,6 +523,21 @@ window.rebook=(i)=>{ if(i==='')return; const t=(window.RECF||[])[i]; if(!t)retur
   }
 };
 
+// Named-venue label, mirroring project-help-drive src/lib/addressLabel.ts.
+// Google's formattedAddress for an establishment is only the street, so a pick of
+// "V&A Waterfront" was saved as "Cape Town, 8001, South Africa". Prepend the
+// place name when the types say it is a named venue and the address does not
+// already contain that name (case-insensitive). Plain street results stay as-is.
+const NAMED_PLACE_TYPES=['establishment','point_of_interest','premise'];
+function labelForPlace(name, formattedAddress, types){
+  const fa=(formattedAddress||'').trim();
+  const nm=(name||'').trim();
+  const named=(types||[]).some(t=>NAMED_PLACE_TYPES.includes(t));
+  if(!nm||!named) return fa;
+  if(fa.toLowerCase().includes(nm.toLowerCase())) return fa;
+  return fa?`${nm}, ${fa}`:nm;
+}
+
 // Modern, lightweight address autocomplete via the Places API (New) over fetch
 // + a custom dropdown — no heavy Maps SDK, no deprecated component (which crashed
 // the WhatsApp browser). Everything is guarded so a failure only means "no
@@ -537,6 +552,7 @@ function attachAC(input, which){
   let timer;
   input.addEventListener('input', ()=>{
     place[which]=null;
+    delete input.dataset.full; // manual edit after a pick must not submit the stale full address
     if(window._addrBlurred) _addrBlurred[which]=false; // editing again — hold the pin nudge until they leave
     if(window.addressConfidence) addressConfidence();  // keep same-address check live
     const q=input.value.trim(); clearTimeout(timer);
@@ -590,15 +606,20 @@ async function pick(s, input, which, box){
   const stopObj = /^stop\d+$/.test(which) ? window.STOPS[+which.slice(4)] : null;
   input.value=(s.text&&s.text.text)||input.value; box.style.display='none';
   try{
-    const r=await fetch(`https://places.googleapis.com/v1/places/${s.placeId}?fields=location,formattedAddress`,{headers:{'X-Goog-Api-Key':MAPS_KEY}});
+    const r=await fetch(`https://places.googleapis.com/v1/places/${s.placeId}?fields=location,formattedAddress,displayName,types`,{headers:{'X-Goog-Api-Key':MAPS_KEY}});
     const pd=await r.json();
     if(pd.location){ place[which]={lat:pd.location.latitude,lng:pd.location.longitude}; }
     if(pd.formattedAddress){
+      // Keep the venue name the client picked. Place Details' formattedAddress for
+      // a named place is the street only; labelForPlace prepends the name.
+      const name=pd.displayName?.text||s.structuredFormat?.mainText?.text||'';
+      const types=pd.types||s.types||[];
+      const full=labelForPlace(name, pd.formattedAddress, types);
       // Show the FULL address the client picked so they can see it's correct — only
       // trim the redundant ", South Africa" (and any trailing postcode) tail so the
       // box reads cleanly. The complete address is also kept for the driver/back-office.
-      input.dataset.full=pd.formattedAddress;
-      input.value=pd.formattedAddress.replace(/,?\s*South Africa\s*$/i,'').replace(/,\s*\d{4}\s*$/,'').trim()||pd.formattedAddress;
+      input.dataset.full=full;
+      input.value=full.replace(/,?\s*South Africa\s*$/i,'').replace(/,\s*\d{4}\s*$/,'').trim()||full;
     }
     updatePreview();
   }catch(_){}
