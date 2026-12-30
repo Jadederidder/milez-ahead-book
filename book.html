@@ -141,9 +141,13 @@ const SERVICES = [
   ['convenient','Convenient','everyday driver'],
   ['manage_booking','Private / Card','pay by card'],['trauma','Other','treatment / medical']
 ];
-const qs = new URLSearchParams(location.search); const S = qs.get('s') || '';
-// Same hardening as the portal: keep the token in memory, off the address bar.
-try{ if(S){const u=new URL(location.href);u.searchParams.delete('s');history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash);} }catch(_){}
+const qs = new URLSearchParams(location.search);
+const hs = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+let S = qs.get('s') || hs.get('s') || '';
+try{ if(S){sessionStorage.setItem('mz_book_s',S);} else {S=sessionStorage.getItem('mz_book_s')||localStorage.getItem('mz_s')||'';} }catch(_){}
+// Same hardening as track.html: keep the token out of ?s= (server/Referer logs) by moving
+// it to #s=..., so reload, WebView resume, Back, and "Open in Chrome" all preserve it.
+try{ if(S){const u=new URL(location.href);u.searchParams.delete('s');const h=new URLSearchParams((u.hash||'').replace(/^#/,''));h.set('s',S);history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+'#'+h.toString());} }catch(_){}
 // Part of the client portal now: the app-shell bar's Home carries the session back to the hub.
 if(S){const b=document.getElementById('mzHome');if(b){b.href='profile.html?s='+encodeURIComponent(S);}}
 // Back: step back through history where we can, else fall to the hub (authenticated when we have the session).
@@ -875,7 +879,7 @@ window.renderReview=function(b){
   if(!S){ showState('🔗','Link not valid','Please use the booking link from your Milez Ahead WhatsApp.'); return; }
   try{
     const c=await call({action:'context'});
-    if(c.error){ showState('🔗','Link not valid',c.error); return; }
+    if(c.error){ try{sessionStorage.removeItem('mz_book_s');}catch(_){} showState('🔗','Link not valid',c.error); return; }
     CTX=c; f.service='airport'; f.size='small'; f.direction='arrival';
     // Always-visible emergency contact — uses the configured call-centre number so it
     // stays in sync with Call Centre Settings (hidden if no number is set).
