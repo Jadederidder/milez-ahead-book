@@ -39,7 +39,7 @@
 // missing offline until it loads online again. Subresource requests do not
 // read CORE, so CSS/JS can also miss until the next online load. Navigations
 // stay network-first; rewriting the cache strategy is out of scope here.
-const VERSION = 'mz-sw-v11-20270101';
+const VERSION = 'mz-sw-v12-20270101';
 const PRECACHE = `mz-precache-${VERSION}`;
 const RUNTIME = `mz-runtime-${VERSION}`;
 
