@@ -33,9 +33,11 @@
  * ──────────────────────────────────────────────────────────────────────── */
 
 // Bump this string on any change to force a clean cache swap on next load.
-// Accepted offline gap: activate() drops the previous RUNTIME cache, and
-// subresource requests do not read CORE. After a VERSION bump, an offline
-// load can miss CSS/JS until that page has loaded once online. Navigations
+// Accepted offline gap: activate() deletes every cache that is not this
+// version's PRECACHE or RUNTIME, including the previous precache. Install
+// skips a CORE entry whose fetch fails or is non-OK, so that page can be
+// missing offline until it loads online again. Subresource requests do not
+// read CORE, so CSS/JS can also miss until the next online load. Navigations
 // stay network-first; rewriting the cache strategy is out of scope here.
 const VERSION = 'mz-sw-v11-20270101';
 const PRECACHE = `mz-precache-${VERSION}`;
