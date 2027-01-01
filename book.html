@@ -247,12 +247,12 @@ function render(){
       <div class="row2"><div class="field"><input type="text" id="vcolour" placeholder="Colour *" required></div><div class="field"><input type="text" id="vreg" placeholder="Registration (optional)"></div></div>
     </div>
     <div class="card">
-      ${isHome?'':`<button type="button" class="prefToggle ${CTX.preferred_driver_id?'open':''}" id="prefToggle" onclick="togglePrefs()"><span id="prefToggleLab">${CTX.preferred_driver_id?'− Hide preferences':'＋ Add a preference'}</span><span class="prefToggleSub">driver · vehicle (optional)</span></button>
-      <div id="prefWrap" class="${CTX.preferred_driver_id?'':'hide'}">
+      ${isHome?'':`<button type="button" class="prefToggle ${(CTX.preferred_driver_opt_in&&CTX.preferred_driver_id)?'open':''}" id="prefToggle" onclick="togglePrefs()"><span id="prefToggleLab">${(CTX.preferred_driver_opt_in&&CTX.preferred_driver_id)?'− Hide preferences':'＋ Add a preference'}</span><span class="prefToggleSub">driver · vehicle (optional)</span></button>
+      <div id="prefWrap" class="${(CTX.preferred_driver_opt_in&&CTX.preferred_driver_id)?'':'hide'}">
         <div class="field"><label class="lab">Preferred driver</label>
           <div class="acwrap">
             <input type="text" id="driverSearch" placeholder="Any available driver — type a name" autocomplete="off">
-            <input type="hidden" id="driver" value="${CTX.preferred_driver_id||''}">
+            <input type="hidden" id="driver" value="${(CTX.preferred_driver_opt_in&&CTX.preferred_driver_id)||''}">
             <div class="acbox" id="driverBox"></div>
           </div>
           <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)"><input type="checkbox" id="savePref" style="width:18px;height:18px"> Always use this driver for me</label></div>
@@ -814,6 +814,9 @@ window.submit=async(confirmed)=>{
     // client can catch a wrong direction/date/time before it's booked. Only the
     // modal's "Confirm & send" (submit(true)) reaches the network below.
     if(!confirmed){ go.disabled=false; go.textContent='Confirm booking'; renderReview(booking); return; }
+    if(booking.test){
+      booking.test_notify_channels=[...document.querySelectorAll('.testChannel:checked')].map(el=>el.value);
+    }
     const res=await call({action:'submit',booking,save_preferred:document.getElementById('savePref')?.checked});
     if(res.ok){ showState('✅','Booking received','Trip '+res.ref+' is in — taking you back to WhatsApp…'); setTimeout(()=>{location.href='https://wa.me/27799722798';},2000); return; }
     throw new Error(res.error||'Something went wrong.');
@@ -881,6 +884,18 @@ window.renderReview=function(b){
   const pv=document.getElementById('preview');
   if(pv && pv.style.display!=='none' && (pv.textContent||'').trim()) add('Estimate', pv.textContent.trim());
   if(b.test) add('⚠ Test booking', 'will not reach drivers');
+  // Test channel choice — default none selected. Only ticked channels send,
+  // and only to the tester. Booking flow customer channel is WhatsApp.
+  let channelHtml='';
+  if(b.test){
+    const chans=(CTX && CTX.booking_customer_channels && CTX.booking_customer_channels.length)?CTX.booking_customer_channels:['whatsapp'];
+    const labels={whatsapp:'WhatsApp', email:'Email', sms:'SMS'};
+    channelHtml=`<div class="rvChannels" id="testChannelWrap" style="margin:12px 0 4px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:12px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px">Test customer channels</div>
+      <div style="font-size:12px;color:#6b7280;margin-bottom:8px">None selected by default. Only ticked channels send, and only to you.</div>
+      ${chans.map(c=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0;font-size:14px"><input type="checkbox" class="testChannel" value="${esc(c)}" style="width:18px;height:18px"> ${esc(labels[c]||c)}</label>`).join('')}
+    </div>`;
+  }
   let o=document.getElementById('rvOverlay');
   if(!o){ o=document.createElement('div'); o.id='rvOverlay'; o.className='rvOverlay'; document.body.appendChild(o);
     o.addEventListener('click',e=>{ if(e.target===o) closeReview(); }); }
@@ -888,6 +903,7 @@ window.renderReview=function(b){
     <h3 class="rvH">Check your trip</h3>
     <p class="rvSub">Make sure this is right — then we'll book it.</p>
     ${rows.join('')}
+    ${channelHtml}
     <div class="rvBtns">
       <button type="button" class="rvEdit" onclick="closeReview()">← Edit</button>
       <button type="button" class="rvSend" onclick="closeReview();submit(true)">Confirm &amp; send</button>
